@@ -57,6 +57,17 @@ function PracticeLink({ placement, children = "Получить практику
     event.preventDefault(); openOffer(placement);
   }}>{className === s.primary && <span className={s.ctaTelegram}><TelegramIcon /></span>}<span>{children}</span></a>;
 }
+function SchoolBrand() {
+  return <a href="/" className={s.schoolBrand} aria-label="Zeland — школа трансерфинга, главная">
+    <svg className={s.schoolSeal} viewBox="0 0 80 88" fill="none" aria-hidden="true">
+      <path d="M40 3 74 16v29c0 18-14 31-34 40C20 76 6 63 6 45V16L40 3Z" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M40 9 68 20v25c0 14-11 26-28 34C23 71 12 59 12 45V20L40 9Z" stroke="currentColor" strokeWidth=".6" />
+      <path d="M27 25h27v3L31 51h21l3-8h2l-2 12H24v-3l24-24H29l-3 7h-2l3-10Z" fill="currentColor" />
+      <path d="M20 59c7-1 13 0 20 4 7-4 13-5 20-4v7c-7-1-13 0-20 4-7-4-13-5-20-4v-7Zm20 4v7" stroke="currentColor" strokeWidth="1.2" />
+    </svg>
+    <span className={s.schoolSignature}><strong>ZELAND</strong><span>Школа трансерфинга</span></span>
+  </a>;
+}
 function Mark() { return <span className={s.brandMark} aria-hidden="true"><span /></span>; }
 function Waveform() { return <span className={s.waveform} aria-hidden="true">{[15,24,36,20,44,58,30,48,66,38,23,49,60,34,19,42,56,31,18,35,50,27,15,24,38,18,12,22].map((height,i) => <i key={i} style={{ height: `${height}%` }} />)}</span>; }
 
@@ -93,8 +104,8 @@ export default function PracticeLanding() {
   return <OfferContext.Provider value={openOffer}><div className={s.page}>
     <a href="#content" className={s.skip}>К содержанию</a>
     <header className={`${s.header} ${s.wrap}`}>
-      <a href="/" className={s.brand}><Mark /><span>Код Смотрителя<small>По идеям Трансерфинга реальности</small></span></a>
-      <nav aria-label="Навигация по практике"><a href="#try">Попробовать</a><a href="#practice">Что внутри</a><PracticeLink placement="header" className={s.headerCta}>Получить практику</PracticeLink></nav>
+      <SchoolBrand />
+      <nav aria-label="Навигация по практике"><a href="#try">Попробовать</a><a href="#practice">Что внутри</a></nav>
     </header>
 
     <main id="content">
