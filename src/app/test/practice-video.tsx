@@ -92,7 +92,7 @@ export default function PracticeVideo() {
       <div className={s.videoScreen}>
         <iframe ref={frame} src="https://player.vimeo.com/video/1249935380?controls=0&keyboard=0&title=0&byline=0&portrait=0&badge=0&vimeo_logo=0&pip=0&dnt=1&playsinline=1&autopause=0&player_id=0&app_id=58479&autoplay=0&loop=0" title="Презентация от Вадима" referrerPolicy="strict-origin-when-cross-origin" allow="autoplay; fullscreen; encrypted-media" tabIndex={-1} aria-hidden="true" />
         <button type="button" className={`${s.videoOverlay} ${error ? s.videoUnavailable : ""} ${playing ? s.videoPlaying : ""} ${started ? s.videoStarted : ""}`} onClick={toggle} disabled={!ready || Boolean(error)} aria-label={playing ? "Приостановить видео" : "Смотреть видео"}>
-          {error ? <span className={s.videoUnavailableMessage}>Видео пока недоступно<small>Вы можете начать с бесплатного гайда ниже.</small></span> : !ready ? <span className={s.videoLoading}>Загружаем видео…</span> : !playing ? <span className={s.playCircle}><Play size={26} fill="currentColor" /></span> : null}
+          {error ? <span className={s.videoUnavailableMessage}>Видео пока недоступно<small>Попробуйте начало практики ниже.</small></span> : !ready ? <span className={s.videoLoading}>Загружаем видео…</span> : !playing ? <span className={s.playCircle}><Play size={26} fill="currentColor" /></span> : null}
         </button>
       </div>
       {started && <div className={s.videoControls}>
