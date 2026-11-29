@@ -2,16 +2,37 @@
 
 import Image from "next/image";
 import { useState, type ReactNode } from "react";
-import { AudioLines, Check, ChevronDown, FileText, Headphones, MessageCircle, Plus, Sparkles } from "lucide-react";
+import { AudioLines, Check, FileText, Headphones, MessageCircle, Plus, Sparkles, Quote } from "lucide-react";
 import PracticeVideo from "./practice-video";
 import s from "./practice.module.css";
 
 const PRACTICE_BOT = "https://t.me/ZelandSchoolBot?start=c428151aa27df8a6";
 const TELEGRAM = "https://t.me/vadim_official_z";
 const situations = [
-  { label: "Клиент и деньги", thought: "«Мне нельзя потерять этот заказ».", story: "Клиент ещё не ответил, а вы уже ищете ошибку в предложении и думаете о скидке.", meaning: "Один ответ начинает определять ваше ощущение стабильности.", reflection: "Если клиент откажется, для меня это будет означать…", hint: "Возможно, вы ждёте от одного заказа ещё и подтверждения, что у вас всё получится. В практике вы найдёте опору, которая не зависит только от ответа этого клиента." },
-  { label: "Постоянный контроль", thought: "«Если отпущу — всё пойдёт не так».", story: "Задача уже передана. Но вы продолжаете проверять, подсказывать и мысленно делать её сами.", meaning: "Ответственность превращается в необходимость быть везде одновременно.", reflection: "Если я перестану проверять каждый шаг, я боюсь, что…", hint: "Попробуйте заметить, где заканчивается необходимая проверка и начинается попытка предусмотреть всё. В практике вы выберете, какое участие действительно нужно, а какую хватку можно ослабить." },
-  { label: "Собственная ценность", thought: "«Я должен снова доказать, что могу».", story: "Результаты есть, но спокойнее не становится. Следующая задача снова ощущается как экзамен.", meaning: "Каждый результат становится оценкой вас самих.", reflection: "Если я не справлюсь идеально, это будет говорить обо мне, что…", hint: "Одна задача может стать проверкой всей вашей ценности. Заметьте, что вы уже знаете о своих способностях независимо от её исхода. К этой опоре мы вернёмся в полной практике." },
+  {
+    label: "Клиент и деньги", thought: "Мне нельзя потерять этот заказ",
+    story: "Клиент ещё не ответил, а вы уже перечитываете своё предложение и думаете о скидке.",
+    meaning: "Как будто от одного ответа зависит всё.",
+    reframe: "Мне нужен этот заказ. Но мои возможности не заканчиваются на одном клиенте.",
+    insight: "В Трансерфинге важность растёт, когда желаемый исход становится единственно допустимым. Попробуйте оставить место другому варианту.",
+    action: "Вспомните ещё одного клиента, которому полезна ваша работа. Подготовьте для него предложение — вместо очередной проверки чата.",
+  },
+  {
+    label: "Постоянный контроль", thought: "Без меня всё пойдёт не так",
+    story: "Вы уже передали задачу. Но всё равно проверяете, подсказываете и мысленно делаете её сами.",
+    meaning: "Даже в свободное время вы остаётесь на работе.",
+    reframe: "Я могу отвечать за результат, не контролируя каждую минуту.",
+    insight: "Попробуйте ослабить хватку там, где контроль уже не помогает делу. Оставьте необходимые договорённости и дайте ситуации развиваться.",
+    action: "Договоритесь об одном времени проверки и понятном результате. До этого момента возвращайтесь к своей задаче, если нет срочного сигнала.",
+  },
+  {
+    label: "Собственная ценность", thought: "Нужно снова доказать, что я могу",
+    story: "Результаты есть. Но новая задача снова ощущается как экзамен, на котором нельзя ошибиться.",
+    meaning: "Один результат становится оценкой вас целиком.",
+    reframe: "Я решаю рабочую задачу. Моя ценность не определяется одним результатом.",
+    insight: "Здесь можно попробовать снизить внутреннюю важность: убрать необходимость быть безупречным и вернуть внимание к самому делу.",
+    action: "Решите, какой результат будет достаточно хорош для этой задачи. Сделайте следующий шаг, не добавляя условий ради идеальности.",
+  },
 ];
 const faqs = [
   ["Что я получу?", "Аудиопрактику «Снизить важность» с пошаговым сопровождением и короткий гайд. В гайде — объяснение принципа, три рабочих примера и вопросы для своей ситуации. Это одна практика в двух дополняющих друг друга форматах."],
@@ -31,10 +52,8 @@ function Mark() { return <span className={s.brandMark} aria-hidden="true"><span 
 function Waveform() { return <span className={s.waveform} aria-hidden="true">{[15,24,36,20,44,58,30,48,66,38,23,49,60,34,19,42,56,31,18,35,50,27,15,24,38,18,12,22].map((height,i) => <i key={i} style={{ height: `${height}%` }} />)}</span>; }
 
 export default function PracticeLanding() {
-  const [selected, setSelected] = useState(0);
-  const [answer, setAnswer] = useState("");
-  const [showHint, setShowHint] = useState(false);
-  const scenario = situations[selected];
+  const [selected, setSelected] = useState<number | null>(null);
+  const scenario = selected === null ? null : situations[selected];
 
   return <div className={s.page}>
     <a href="#content" className={s.skip}>К содержанию</a>
@@ -65,19 +84,26 @@ export default function PracticeLanding() {
 
       <section className={`${s.recognition} ${s.wrap}`} aria-labelledby="recognition-title">
         <div className={s.sectionHeading}><p className={s.eyebrow}>Когда результат значит слишком много</p><h2 id="recognition-title">Работа закончилась.<br /><em>Напряжение осталось.</em></h2><p>Иногда силы уходят на ожидание, проверки и внутренние разговоры. Что из этого вам знакомо?</p></div>
-        <div className={s.scenarios}>{situations.map(item => <article key={item.label}><span className={s.scenarioLabel}>{item.label}</span><h3>{item.thought}</h3><p>{item.story}</p><span className={s.scenarioMeaning}>{item.meaning}</span></article>)}</div>
+        <div className={s.scenarios}>{situations.map(item => <article className={s.thoughtCard} key={item.label}>
+          <div className={s.thoughtMeta}><span className={s.thoughtIcon} aria-hidden="true"><MessageCircle size={18} strokeWidth={1.3} /></span><span>{item.label}</span><Quote size={22} strokeWidth={1} aria-hidden="true" /></div>
+          <h3>«{item.thought}»</h3><p>{item.story}</p><span className={s.thoughtEcho}>{item.meaning}</span>
+        </article>)}</div>
         <div className={s.principle}><span className={s.principleMark} aria-hidden="true">“</span><p>В Трансерфинге это называют <strong>избыточной важностью</strong> — когда результат становится настолько значимым, что свободы действовать остаётся всё меньше.</p></div>
       </section>
 
       <section className={s.trySection} id="try" aria-labelledby="try-title"><div className={`${s.wrap} ${s.tryGrid}`}>
-        <div className={s.tryIntro}><p className={s.eyebrow}>Начните прямо здесь</p><h2 id="try-title">Что стоит<br /><em>за вашим напряжением?</em></h2><p>Вспомните одну ситуацию, к которой возвращаетесь мыслями. Выберите близкий пример и продолжите фразу.</p><span className={s.tryAside}>Можно ответить себе мысленно.<br />Здесь нет правильного ответа.</span></div>
-        <div className={s.reflectionCard}>
-          <div className={s.scenarioPicker} aria-label="Выберите свою ситуацию">{situations.map((item,i) => <button key={item.label} type="button" aria-pressed={selected===i} onClick={() => { setSelected(i); setAnswer(""); setShowHint(false); }}>{item.label}</button>)}</div>
-          <label className={s.reflectionPrompt} htmlFor="reflection-answer">{scenario.reflection}</label>
-          <textarea id="reflection-answer" value={answer} maxLength={1000} onChange={e => setAnswer(e.target.value)} placeholder="Первое, что приходит в голову…" rows={2} />
-          <p className={s.privacyNote}>Ответ не отправляется. Он останется здесь до обновления страницы.</p>
-          <button type="button" className={s.insightButton} aria-expanded={showHint} aria-controls="importance-hint" onClick={() => { setShowHint(!showHint); if (!showHint) track("practice_preview_open", scenario.label); }}>Где здесь важность?<ChevronDown size={17} className={showHint ? s.chevronOpen : ""} /></button>
-          {showHint && <div id="importance-hint" className={s.insight} aria-live="polite"><p>{scenario.hint}</p><PracticeLink placement="preview" className={s.inlineCta}>Продолжить с аудиопрактикой</PracticeLink></div>}
+        <div className={s.tryIntro}><p className={s.eyebrow}>Попробуйте сменить взгляд</p><h2 id="try-title">Какую мысль<br /><em>пора отпустить?</em></h2><p>Выберите ту, которая вам знакома. Посмотрите, как можно ослабить её хватку и вернуться к делу.</p><span className={s.tryAside}><Sparkles size={17} strokeWidth={1.3} aria-hidden="true" />Одно касание — один небольшой шаг.</span></div>
+        <div className={s.choiceCard}>
+          <div className={s.thoughtChoices} role="group" aria-label="Какая мысль вам знакома?">{situations.map((item,i) => <button key={item.label} type="button" aria-pressed={selected===i} aria-controls="practice-response" onClick={() => { setSelected(i); track("practice_preview_open", item.label); }}><span className={s.choiceMark} aria-hidden="true">{selected===i ? <Check size={17} /> : <span />}</span><span>{item.thought}</span></button>)}</div>
+          <div id="practice-response" aria-live="polite" aria-atomic="true">
+            {scenario ? <div className={s.practiceResponse}>
+              <span className={s.responseLabel}>Попробуйте посмотреть так</span>
+              <p className={s.newThought}>«{scenario.reframe}»</p>
+              <p className={s.responseExplanation}>{scenario.insight}</p>
+              <div className={s.actionNudge}><span className={s.actionIcon} aria-hidden="true"><Sparkles size={18} strokeWidth={1.4} /></span><div><strong>Что можно сделать сейчас</strong><p>{scenario.action}</p></div></div>
+              <PracticeLink placement="preview" className={s.inlineCta}><Headphones size={17} aria-hidden="true" />Пройти полную аудиопрактику</PracticeLink>
+            </div> : <p className={s.choiceHint}>Коснитесь любой мысли — ниже появится пример и действие для вашей ситуации.</p>}
+          </div>
         </div>
       </div></section>
 
@@ -94,7 +120,7 @@ export default function PracticeLanding() {
             <li><Check size={18} /><div><strong>Найти опору за пределами одного исхода</strong><p>Какие возможности остаются, если всё сложится иначе.</p></div></li>
             <li><Check size={18} /><div><strong>Вернуться к делу с ясным намерением</strong><p>Что вы выбираете сделать, ослабив лишнюю хватку.</p></div></li>
           </ul>
-          <PracticeLink placement="offer"><Headphones size={18} />Получить практику бесплатно</PracticeLink><p className={s.ctaNote}>Откройте бота в Telegram и нажмите «Старт».</p>
+          <PracticeLink placement="offer"><Headphones size={18} />Получить практику бесплатно</PracticeLink><p className={s.ctaNote}>Бесплатно в Telegram · аудио + гайд</p>
         </div>
       </section>
 
@@ -102,7 +128,7 @@ export default function PracticeLanding() {
 
       <section className={`${s.faqSection} ${s.wrap}`} aria-labelledby="faq-title"><div><p className={s.eyebrow}>Перед началом</p><h2 id="faq-title">Несколько<br /><em>простых ответов.</em></h2></div><div className={s.faqList}>{faqs.map(([question,answer]) => <details key={question}><summary>{question}<Plus size={18} aria-hidden="true" /></summary><p>{answer}</p></details>)}</div></section>
 
-      <section className={s.finalSection}><div className={s.finalRing} aria-hidden="true" /><div className={s.wrap}><span className={s.finalIcon}><Headphones size={26} strokeWidth={1.2} /></span><p className={s.eyebrow}>Практика «Снизить важность»</p><h2>А что, если можно<br /><em>ослабить хватку?</em></h2><p>Начните с одной ситуации.<br />Посмотрите, что изменится в вашем отношении к ней.</p><PracticeLink placement="final"><MessageCircle size={18} />Получить аудиопрактику и гайд</PracticeLink><span className={s.ctaNote}>Бесплатно в Telegram · нажмите «Старт» в боте</span></div></section>
+      <section className={s.finalSection}><div className={s.finalAura} aria-hidden="true" /><div className={s.finalRing} aria-hidden="true"><span /><span /><span /></div><div className={s.wrap}><span className={s.finalIcon}><Headphones size={26} strokeWidth={1.2} /></span><p className={s.eyebrow}>Практика «Снизить важность»</p><h2>А что, если можно<br /><em>ослабить хватку?</em></h2><p>Начните с одной ситуации.<br />Посмотрите, что изменится в вашем отношении к ней.</p><PracticeLink placement="final"><MessageCircle size={18} />Получить аудиопрактику и гайд</PracticeLink><span className={s.ctaNote}>Бесплатно в Telegram · нажмите «Старт» в боте</span></div></section>
     </main>
     <footer className={`${s.footer} ${s.wrap}`}><a href="/" className={s.brand}><Mark /><span>Код Смотрителя</span></a><p>Практические материалы<br />по идеям Трансерфинга реальности</p><div><a href="/course">О практикуме</a><a href={TELEGRAM} target="_blank" rel="noopener noreferrer">Связаться с командой</a></div></footer>
   </div>;
