@@ -55,7 +55,7 @@ function PracticeLink({ placement, children = "Получить практику
   return <a href={PRACTICE_BOT} target="_blank" rel="noopener noreferrer" className={className} aria-haspopup="dialog" onClick={event => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) { track("practice_telegram_click", placement); return; }
     event.preventDefault(); openOffer(placement);
-  }}>{className === s.primary && <TelegramIcon />}<span>{children}</span></a>;
+  }}>{className === s.primary && <span className={s.ctaTelegram}><TelegramIcon /></span>}<span>{children}</span></a>;
 }
 function Mark() { return <span className={s.brandMark} aria-hidden="true"><span /></span>; }
 function Waveform() { return <span className={s.waveform} aria-hidden="true">{[15,24,36,20,44,58,30,48,66,38,23,49,60,34,19,42,56,31,18,35,50,27,15,24,38,18,12,22].map((height,i) => <i key={i} style={{ height: `${height}%` }} />)}</span>; }
@@ -111,7 +111,7 @@ export default function PracticeLanding() {
           <div className={s.videoSignature}><Mark /><div><span className={s.signatureName}>Код Смотрителя</span><span className={s.signatureCaption}>От наблюдения — к своему выбору</span></div><span className={s.signatureAside}>Практики<br />Трансерфинга</span></div>
         </div>
         <div className={s.heroAction}>
-          <div className={s.ctaBundle}><span><Headphones size={16} strokeWidth={1.6} />Аудиопрактика</span><span><FileText size={16} strokeWidth={1.6} />Гайд</span><small>Бесплатно</small></div>
+          <div className={s.ctaBundle}><span><Headphones size={16} strokeWidth={1.6} />Аудиопрактика</span><span><FileText size={16} strokeWidth={1.6} />Гайд</span></div>
           <PracticeLink placement="hero">Получить практику</PracticeLink>
         </div>
       </section>
