@@ -38,7 +38,7 @@ const faqs = [
   ["Что я получу?", "Аудиопрактику «Снизить важность» с пошаговым сопровождением и короткий гайд. В гайде — объяснение принципа, три рабочих примера и вопросы для своей ситуации. Это одна практика в двух дополняющих друг друга форматах."],
   ["Нужно ли сначала читать книги Зеланда?", "Нет. Начните с ситуации, которая занимает ваши мысли сейчас. Основной принцип объясняется по ходу практики, без предварительной подготовки."],
   ["Снизить важность — значит перестать стараться?", "Вы сохраняете свою цель и необходимые действия. В практике вы исследуете чрезмерную значимость результата: когда один отказ, ошибка или задержка начинают означать для вас слишком многое."],
-  ["Как получить практику?", "Нажмите «Получить практику», затем «Открыть Telegram». В Zeland School Bot нажмите «Старт» и следуйте подсказкам. Покупать курс для получения бесплатной практики не нужно."],
+  ["Как получить практику?", "Нажмите «Получить практику», затем «Открыть Telegram». В чате школы нажмите «Старт» и следуйте подсказкам. Покупать курс для получения бесплатной практики не нужно."],
 ];
 
 function track(event: string, placement: string) {
@@ -111,15 +111,11 @@ export default function PracticeLanding() {
     <main id="content">
       <section className={`${s.hero} ${s.wrap}`} aria-labelledby="hero-title">
         <div className={s.heroIntro}>
-          <p className={s.eyebrow}>Трансерфинг в работе и деньгах</p>
           <h1 id="hero-title">Вы уже умеете<br />зарабатывать.</h1>
-          <p className={s.heroQuestion}>Но почему работа забирает<br /><em>всё больше сил?</em></p>
-          <p className={s.heroDescription}>Даже когда дела идут хорошо, трудно расслабиться: нужно удержать результат, не потерять клиента, всё предусмотреть.</p>
+          <p className={s.heroQuestion}>Но почему работа забирает <em>всё больше сил?</em></p>
         </div>
         <div className={s.heroVideo} id="video">
-          <div className={s.videoEyebrow}><span>О важности и внутреннем напряжении</span><span>Короткое видео</span></div>
           <PracticeVideo />
-          <div className={s.videoSignature}><Mark /><div><span className={s.signatureName}>Код Смотрителя</span><span className={s.signatureCaption}>От наблюдения — к своему выбору</span></div><span className={s.signatureAside}>Практики<br />Трансерфинга</span></div>
         </div>
         <div className={s.heroAction}>
           <div className={s.ctaBundle}><span><Headphones size={16} strokeWidth={1.6} />Аудиопрактика</span><span><FileText size={16} strokeWidth={1.6} />Гайд</span></div>
@@ -184,7 +180,7 @@ export default function PracticeLanding() {
     }}>
       <div className={s.dialogBody}>
         <button className={s.dialogClose} type="button" aria-label="Закрыть окно" onClick={() => dialogRef.current?.close()}><X size={21} /></button>
-        <div className={s.dialogIdentity}><TelegramIcon /><span>Zeland School Bot<small>Материалы в Telegram</small></span></div>
+        <div className={s.dialogIdentity}><TelegramIcon /><span>Zeland School<small>Материалы в Telegram</small></span></div>
         <p className={s.dialogEyebrow}>Ваша бесплатная практика</p>
         <h2 id="offer-dialog-title">Снизить важность.<br /><em>Начать с себя.</em></h2>
         <p id="offer-dialog-description" className={s.dialogLead}>Аудио поможет пройти практику, а гайд — применить её к своей рабочей ситуации.</p>
@@ -193,11 +189,10 @@ export default function PracticeLanding() {
           <div><span className={s.materialIcon}><FileText size={21} /></span><span><strong>Читайте и пробуйте</strong><small>Гайд с примерами и вопросами</small></span></div>
         </div>
         <div className={s.dialogSteps} aria-label="Как получить материалы">
-          <div><span className={s.stepIcon}><TelegramIcon /></span><p><strong>Откройте Telegram</strong><span>Вы попадёте в наш бот.</span></p></div>
-          <div><span className={s.stepIcon}><Play size={15} fill="currentColor" /></span><p><strong>Нажмите «Старт»</strong><span>Бот подскажет, как забрать материалы.</span></p></div>
+          <div><span className={s.stepIcon}><TelegramIcon /></span><p><strong>Откройте Telegram</strong><span>Откроется чат школы.</span></p></div>
+          <div><span className={s.stepIcon}><Play size={15} fill="currentColor" /></span><p><strong>Нажмите «Старт»</strong><span>Следуйте подсказкам, чтобы получить аудио и гайд.</span></p></div>
         </div>
         <a href={PRACTICE_BOT} target="_blank" rel="noopener noreferrer" className={s.dialogContinue} onClick={() => { continuedRef.current = true; track("practice_telegram_click", placementRef.current); dialogRef.current?.close(); }}><TelegramIcon /><span>Открыть Telegram</span></a>
-        <p className={s.dialogFootnote}>Бесплатно · без оплаты курса</p>
       </div>
     </dialog>
 
