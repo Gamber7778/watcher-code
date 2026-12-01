@@ -12,7 +12,7 @@ const fmt=n=>`${Math.floor((n||0)/60)}:${String(Math.floor((n||0)%60)).padStart(
 async function request(path,body){
  const r=await fetch(api+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({init_data:tg?.initData||'',preview,session,...body}),cache:'no-store',keepalive:true});
  let d;try{d=await r.json()}catch{throw Error('Не удалось открыть практику. Проверьте соединение.')}
- if(!r.ok)throw Error(d.detail||'Не удалось сохранить. Попробуйте ещё раз.');
+ if(!r.ok){const error=Error(d.detail||'Не удалось сохранить. Попробуйте ещё раз.');error.status=r.status;throw error;}
  return d;
 }
 function text(el,value){el.textContent=value||''}
@@ -27,11 +27,19 @@ async function flush(){
  catch(e){text($('sync'),e.message+' Оставьте практику открытой: повторим сохранение.')}
  finally{sending=false}
 }
+async function layoutPreview(){
+ const r=await fetch('/practice-app/preview-content.json',{cache:'no-store'});
+ if(!r.ok)throw Error('Не удалось загрузить практику. Попробуйте ещё раз.');
+ return {config:await r.json(),progress:{},preview:true,layoutPreview:true};
+}
 async function load(){
  $('loading').hidden=false;$('error').hidden=true;
  try{
-  if(!tg?.initData&&!preview)throw Error('Эта практика открывается из чата школы в Telegram. Вернитесь в чат и нажмите «Открыть практику».');
-  const d=await request('/open',{});config=d.config;progress=d.progress||{};isPreview=d.preview;selected=progress.situation||'';
+  let d;
+  if(!tg?.initData&&!preview)d=await layoutPreview();
+  else {try{d=await request('/open',{})}catch(e){if(e.status===404&&!preview)d=await layoutPreview();else throw e}}
+  config=d.config;progress=d.progress||{};isPreview=d.preview;selected=progress.situation||'';
+  text($('preview'),d.layoutPreview?'Предпросмотр практики · аудиозапись ещё не добавлена · ответы не сохраняются':'Предпросмотр · ответы не сохраняются в статистику');
   $('preview').hidden=!isPreview;render();$('content').hidden=false;
  }catch(e){text($('error-text'),e.message);$('error').hidden=false}
  finally{$('loading').hidden=true}
@@ -46,8 +54,10 @@ function render(){
  for(const id of ['title','subtitle','intro','week'])text($(id),config[id]);
  document.title=config.title+' — Zeland School';
  const src=config.audio_play_url||config.audio_url;
- $('player').hidden=!src;$('audio-missing').hidden=!!src;
+ $('player').hidden=false;$('audio-missing').hidden=!!src;
+ for(const id of ['play','back','forward','speed','seek'])$(id).disabled=!src;
  if(src){a.src=src;text($('duration'),fmt(config.audio_duration));text($('total'),fmt(config.audio_duration))}
+ else{a.removeAttribute('src');text($('duration'),'Запись готовится');text($('total'),'—:—');}
  $('situations').replaceChildren();
  for(const item of config.situations){const b=document.createElement('button');b.dataset.id=item.id;b.type='button';b.setAttribute('aria-pressed','false');text(b,item.label);b.onclick=()=>choose(item.id);$('situations').append(b)}
  if(selected)choose(selected,false);
