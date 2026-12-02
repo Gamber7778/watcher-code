@@ -47,13 +47,15 @@ async function load(){
 function choose(id,track=true){
  selected=id;const item=config.situations.find(x=>x.id===id);if(!item)return;
  for(const b of $('situations').children)b.setAttribute('aria-pressed',String(b.dataset.id===id));
- text($('thought'),item.thought);text($('reframe'),item.reframe);$('reflection').hidden=false;$('use-example').hidden=false;
+ text($('chosen-context'),item.label);$('chosen-context').hidden=false;text($('thought'),item.thought);text($('reframe'),item.reframe);$('reflection').hidden=false;$('use-example').hidden=false;
  if(track)void event('situation_selected',{situation:id});
 }
 function render(){
  for(const id of ['title','subtitle','intro','week'])text($(id),config[id]);
  document.title=config.title+' — Zeland School';
  const src=config.audio_play_url||config.audio_url;
+ if(config.cover_play_url){$('cover').src=config.cover_play_url;$('cover').hidden=false;$('cover').onerror=()=>{$('cover').hidden=true}}
+ else $('cover').hidden=true;
  $('player').hidden=false;$('audio-missing').hidden=!!src;
  for(const id of ['play','back','forward','speed','seek'])$(id).disabled=!src;
  if(src){a.src=src;text($('duration'),fmt(config.audio_duration));text($('total'),fmt(config.audio_duration))}
@@ -62,7 +64,7 @@ function render(){
  for(const item of config.situations){const b=document.createElement('button');b.dataset.id=item.id;b.type='button';b.setAttribute('aria-pressed','false');text(b,item.label);b.onclick=()=>choose(item.id);$('situations').append(b)}
  if(selected)choose(selected,false);
  $('steps').replaceChildren();
- config.steps.forEach((step,i)=>{const box=document.createElement('article');box.className='step';const label=document.createElement('h3');text(label,step.title);const p=document.createElement('p');text(p,step.text);const b=document.createElement('button');b.type='button';const done=(progress.steps||[]).includes(i);text(b,done?'Готово ✓':'Отметить шаг');b.setAttribute('aria-pressed',String(done));b.onclick=()=>{if(b.getAttribute('aria-pressed')==='true')return;b.setAttribute('aria-pressed','true');text(b,'Готово ✓');progress.steps=[...new Set([...(progress.steps||[]),i])];updateStep();void event('step_completed',{step:i});};box.append(label,p,b);$('steps').append(box)});
+ config.steps.forEach((step,i)=>{const box=document.createElement('article');box.className='step';const label=document.createElement('h3');text(label,step.title);const p=document.createElement('p');text(p,step.text.replace('Выберите знакомую ситуацию выше.','Вспомните выбранную рабочую ситуацию.'));const b=document.createElement('button');b.type='button';const done=(progress.steps||[]).includes(i);text(b,done?'Готово ✓':'Отметить шаг');b.setAttribute('aria-pressed',String(done));b.onclick=()=>{if(b.getAttribute('aria-pressed')==='true')return;b.setAttribute('aria-pressed','true');text(b,'Готово ✓');progress.steps=[...new Set([...(progress.steps||[]),i])];updateStep();void event('step_completed',{step:i});};box.append(label,p,b);$('steps').append(box)});
  $('step-dots').replaceChildren();config.steps.forEach((_,i)=>{const b=document.createElement('button');b.setAttribute('aria-label','Шаг '+(i+1));b.onclick=()=>{stepIndex=i;updateStep()};$('step-dots').append(b)});stepIndex=0;updateStep();
  text($('privacy'),isPreview?'Предпросмотр: ответы не сохраняются.':'Ваш ответ доступен вам и команде школы. Не указывайте личные данные клиентов.');
  $('action').value=progress.action||'';

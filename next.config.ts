@@ -15,7 +15,7 @@ const nextConfig: NextConfig = {
       {key:'X-Robots-Tag',value:'noindex, nofollow'},
       {key:'X-Content-Type-Options',value:'nosniff'},
       {key:'Referrer-Policy',value:'no-referrer'},
-      {key:'Content-Security-Policy',value:"default-src 'self'; script-src 'self' https://telegram.org; style-src 'self'; media-src 'self' https:; img-src 'self' data:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors https://web.telegram.org https://*.telegram.org"},
+      {key:'Content-Security-Policy',value:"default-src 'self'; script-src 'self' https://telegram.org; style-src 'self'; media-src 'self' https:; img-src 'self' data: https:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors https://web.telegram.org https://*.telegram.org"},
     ];
     return ['/practice-one','/practice/:bot/:slug','/practice-app/:path*'].map(source=>({source,headers}));
   },
