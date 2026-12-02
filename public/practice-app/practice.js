@@ -39,7 +39,7 @@ async function load(){
   if(!tg?.initData&&!preview)d=await layoutPreview();
   else {try{d=await request('/open',{})}catch(e){if(e.status===404&&!preview)d=await layoutPreview();else throw e}}
   config=d.config;progress=d.progress||{};isPreview=d.preview;selected=progress.situation||'';
-  text($('preview'),d.layoutPreview?'Предпросмотр практики · аудиозапись ещё не добавлена · ответы не сохраняются':'Предпросмотр · ответы не сохраняются в статистику');
+  text($('preview'),d.layoutPreview?'Предпросмотр · запись ещё не добавлена':'Предпросмотр · ответы не сохраняются в статистику');
   $('preview').hidden=!isPreview;render();$('content').hidden=false;
  }catch(e){text($('error-text'),e.message);$('error').hidden=false}
  finally{$('loading').hidden=true}
@@ -62,11 +62,32 @@ function render(){
  for(const item of config.situations){const b=document.createElement('button');b.dataset.id=item.id;b.type='button';b.setAttribute('aria-pressed','false');text(b,item.label);b.onclick=()=>choose(item.id);$('situations').append(b)}
  if(selected)choose(selected,false);
  $('steps').replaceChildren();
- config.steps.forEach((step,i)=>{const box=document.createElement('details');box.className='step';box.open=i===0;const summary=document.createElement('summary'),n=document.createElement('span'),label=document.createElement('strong');text(n,String(i+1).padStart(2,'0'));text(label,step.title);summary.append(n,label);const p=document.createElement('p');text(p,step.text);const b=document.createElement('button');b.type='button';const done=(progress.steps||[]).includes(i);text(b,done?'Замечено ✓':'Я заметил(а) это');b.setAttribute('aria-pressed',String(done));b.onclick=()=>{if(b.getAttribute('aria-pressed')==='true')return;b.setAttribute('aria-pressed','true');text(b,'Замечено ✓');void event('step_completed',{step:i})};box.append(summary,p,b);summary.addEventListener('click',()=>{if(!box.open)void event('guide_opened')});$('steps').append(box)});
+ config.steps.forEach((step,i)=>{const box=document.createElement('article');box.className='step';const label=document.createElement('h3');text(label,step.title);const p=document.createElement('p');text(p,step.text);const b=document.createElement('button');b.type='button';const done=(progress.steps||[]).includes(i);text(b,done?'Готово ✓':'Отметить шаг');b.setAttribute('aria-pressed',String(done));b.onclick=()=>{if(b.getAttribute('aria-pressed')==='true')return;b.setAttribute('aria-pressed','true');text(b,'Готово ✓');progress.steps=[...new Set([...(progress.steps||[]),i])];updateStep();void event('step_completed',{step:i});};box.append(label,p,b);$('steps').append(box)});
+ $('step-dots').replaceChildren();config.steps.forEach((_,i)=>{const b=document.createElement('button');b.setAttribute('aria-label','Шаг '+(i+1));b.onclick=()=>{stepIndex=i;updateStep()};$('step-dots').append(b)});stepIndex=0;updateStep();
+ text($('privacy'),isPreview?'Предпросмотр: ответы не сохраняются.':'Ваш ответ доступен вам и команде школы. Не указывайте личные данные клиентов.');
  $('action').value=progress.action||'';
  if(progress.action)text($('save-status'),'Ваш шаг сохранён. Его можно уточнить.');
  for(const [id,href,label,ev] of [['pdf',config.pdf_play_url||config.pdf_url,'Скачать гайд в PDF','pdf_clicked'],['offer',config.offer_url,config.offer_label,'offer_clicked']]){const el=$(id);el.hidden=!href;if(href){el.href=href;el.target='_blank';el.rel='noopener noreferrer';text(el,label);el.onclick=()=>void event(ev)}}
 }
+let stepIndex=0;
+function updateStep(){
+ const count=config.steps.length;
+ [...$('steps').children].forEach((el,i)=>el.hidden=i!==stepIndex);
+ [...$('step-dots').children].forEach((el,i)=>el.setAttribute('aria-current',i===stepIndex?'step':'false'));
+ text($('step-count'),'Шаг '+(stepIndex+1)+' из '+count);
+ text($('done-count'),'Отмечено '+(progress.steps||[]).length+' / '+count);
+ $('step-prev').disabled=stepIndex===0;
+ text($('step-next'),stepIndex===count-1?'Записать мой шаг':'Дальше');
+}
+function showPanel(name){
+ for(const id of ['situation','guide','result']){$('panel-'+id).hidden=id!==name;$('tab-'+id).setAttribute('aria-pressed',String(id===name))}
+ if(name==='guide')void event('guide_opened');
+ try{tg?.HapticFeedback?.selectionChanged()}catch{}
+}
+for(const name of ['situation','guide','result'])$('tab-'+name).onclick=()=>showPanel(name);
+$('begin').onclick=()=>showPanel('guide');
+$('step-prev').onclick=()=>{stepIndex=Math.max(0,stepIndex-1);updateStep()};
+$('step-next').onclick=()=>{if(stepIndex<config.steps.length-1){stepIndex++;updateStep()}else showPanel('result')};
 $('use-example').onclick=()=>{const item=config.situations.find(x=>x.id===selected);if(item){$('action').value=item.action;$('action').focus();text($('save-status'),'Измените пример под свою ситуацию.')}};
 $('save').onclick=async()=>{
  const action=$('action').value.trim();if(!action){text($('save-status'),'Запишите одно действие, которое зависит от вас.');$('action').focus();return}
