@@ -46,7 +46,7 @@ async function load(){
 }
 function render(){
  for(const id of ['title','subtitle','intro','week'])text($(id),config[id]);
- document.title=config.title+' — Zeland School';text($('audio-title'),config.title);
+ document.title=config.title+' — Zeland School';
  const src=config.audio_play_url||config.audio_url;
  if(config.cover_play_url){$('cover').src=config.cover_play_url;$('cover').hidden=false;$('cover').onerror=()=>{$('cover').hidden=true}}
  else $('cover').hidden=true;
