@@ -1,0 +1,23 @@
+const fs=require('node:fs');const vm=require('node:vm');const assert=require('node:assert/strict');
+const elements=new Map();
+function el(){return {textContent:'',value:0,hidden:false,disabled:false,children:[],attrs:{},append(...x){this.children.push(...x)},replaceChildren(){this.children=[]},setAttribute(k,v){this.attrs[k]=v},getAttribute(k){return this.attrs[k]||null},removeAttribute(k){delete this.attrs[k]},focus(){}}}
+const get=id=>{if(!elements.has(id))elements.set(id,el());return elements.get(id)};
+const audio=get('audio');Object.assign(audio,{duration:NaN,currentTime:0,paused:true,playbackRate:1,ended:false,async play(){this.paused=false;this.onplay()},pause(){this.paused=true;this.onpause()},load(){}});
+const content=JSON.parse(fs.readFileSync('practice-domain-move/watcher/public/practice-app/preview-content.json','utf8'));
+const sandbox={document:{getElementById:get,createElement:el,addEventListener(){}},window:{addEventListener(){}},location:{pathname:'/practice-one',search:''},crypto:require('node:crypto').webcrypto,URLSearchParams,performance,IntersectionObserver:class{observe(){}disconnect(){}},setInterval(){},fetch:async()=>({ok:true,json:async()=>content})};
+vm.createContext(sandbox);vm.runInContext(fs.readFileSync('practice-domain-move/watcher/public/practice-app/practice.js','utf8'),sandbox);
+(async()=>{await new Promise(r=>setImmediate(r));
+ assert.equal(get('play').disabled,true,'missing source cannot play');
+ get('forward').onclick();assert.equal(audio.currentTime,0,'no seek before metadata');
+ audio.duration=100;audio.onloadedmetadata();assert.equal(get('seek').disabled,false);
+ audio.currentTime=90;get('forward').onclick();assert.equal(audio.currentTime,100,'seek clamped at end');
+ audio.currentTime=5;get('back').onclick();assert.equal(audio.currentTime,0,'seek clamped at beginning');
+ get('seek').value=50;get('seek').oninput();assert.equal(audio.currentTime,0,'drag previews before commit');assert.equal(get('current').textContent,'0:50');
+ audio.currentTime=2;audio.ontimeupdate();assert.equal(get('seek').value,50,'playback does not fight scrubber');
+ get('seek').onchange();assert.equal(audio.currentTime,50);assert.equal(get('played').value,50);
+ get('speed').onclick();assert.equal(audio.playbackRate,1.25);
+ audio.setAttribute('src','test-audio');await get('play').onclick();assert.equal(get('play').attrs['aria-label'],'Пауза');
+ audio.onended();assert.equal(get('play').attrs['aria-label'],'Включить аудио');
+ audio.onerror();assert.equal(get('audio-error').hidden,false);
+ console.log('PASS: missing source, metadata, clamped seeking, drag preview, progress, speed, play/end and error state');
+})().catch(e=>{console.error(e);process.exitCode=1});

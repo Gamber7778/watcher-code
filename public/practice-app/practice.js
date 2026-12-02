@@ -6,7 +6,7 @@ const parts=location.pathname.split('/').filter(Boolean);
 const api=parts[0]==='practice-one'?'/api/practice/one':`/api/practice/${encodeURIComponent(parts[1]||'')}/${encodeURIComponent(parts[2]||'')}`;
 const preview=new URLSearchParams(location.search).get('preview')||'';
 const session=crypto.randomUUID();
-let config,progress={},isPreview=false,pending=[],sending=false,audioDirty=false,audioFlight=false,heard=[],lastAudio=null,lastWall=0,audioStarted=false;
+let config,progress={},isPreview=false,pending=[],sending=false,audioDirty=false,audioFlight=false,heard=[],lastAudio=null,lastWall=0,audioStarted=false,scrubbing=false;
 const a=$('audio');
 const fmt=n=>`${Math.floor((n||0)/60)}:${String(Math.floor((n||0)%60)).padStart(2,'0')}`;
 async function request(path,body){
@@ -46,16 +46,17 @@ async function load(){
 }
 function render(){
  for(const id of ['title','subtitle','intro','week'])text($(id),config[id]);
- document.title=config.title+' — Zeland School';
+ document.title=config.title+' — Zeland School';text($('audio-title'),config.title);
  const src=config.audio_play_url||config.audio_url;
  if(config.cover_play_url){$('cover').src=config.cover_play_url;$('cover').hidden=false;$('cover').onerror=()=>{$('cover').hidden=true}}
  else $('cover').hidden=true;
  $('player').hidden=false;$('audio-missing').hidden=!!src;
- for(const id of ['play','back','forward','speed','seek'])$(id).disabled=!src;
+ for(const id of ['play','speed'])$(id).disabled=!src;
+ for(const id of ['back','forward','seek'])$(id).disabled=true;
  if(src){a.src=src;text($('duration'),fmt(config.audio_duration));text($('total'),fmt(config.audio_duration))}
- else{a.removeAttribute('src');text($('duration'),'Запись готовится');text($('total'),'—:—');}
+ else{a.removeAttribute('src');text($('duration'),'Скоро');text($('player-status'),'Запись готовится');text($('total'),'—:—');}
  $('steps').replaceChildren();
- config.steps.forEach((step,i)=>{const box=document.createElement('article');box.className='step';const number=document.createElement('span');number.className='step-number';number.setAttribute('aria-hidden','true');text(number,String(i+1));const body=document.createElement('div');const title=document.createElement('h3');text(title,step.title);const p=document.createElement('p');text(p,step.text.replace('Выберите знакомую ситуацию выше.','Вспомните одну рабочую ситуацию.'));body.append(title,p);box.append(number,body);$('steps').append(box)});
+ config.steps.forEach((step,i)=>{const box=document.createElement('article');box.className='step';const number=document.createElement('span');number.className='step-number';number.setAttribute('aria-hidden','true');text(number,String(i+1));const body=document.createElement('div');const title=document.createElement('h3');text(title,step.title);body.append(title);for(const paragraph of step.text.replace('Выберите знакомую ситуацию выше.','Вспомните одну рабочую ситуацию.').split(/\n\s*\n/)){const p=document.createElement('p');text(p,paragraph);body.append(p)}box.append(number,body);$('steps').append(box)});
  text($('privacy'),isPreview?'Предпросмотр: ответы не сохраняются.':'Ваш ответ доступен вам и команде школы. Не указывайте личные данные клиентов.');
  $('action').value=progress.action||'';
  if(progress.action)text($('save-status'),'Ваша заметка сохранена.');
@@ -73,21 +74,45 @@ $('save').onclick=async()=>{
  catch(e){text($('save-status'),e.message+' Ваш текст остаётся здесь — нажмите «Сохранить» ещё раз.')}
  finally{$('save').disabled=false}
 };
-$('play').onclick=async()=>{if(!a.src)return;if(a.paused){try{await a.play();$('audio-error').hidden=true}catch{$('audio-error').hidden=false}}else a.pause()};
-$('back').onclick=()=>{a.currentTime=Math.max(0,a.currentTime-15)};
-$('forward').onclick=()=>{a.currentTime=Math.min(a.duration||config.audio_duration,a.currentTime+15)};
-$('speed').onclick=()=>{const speeds=[1,1.25,1.5];a.playbackRate=speeds[(speeds.indexOf(a.playbackRate)+1)%speeds.length];text($('speed'),a.playbackRate+'×')};
-$('seek').oninput=()=>{a.currentTime=(a.duration||config.audio_duration)*Number($('seek').value)/100};
-a.onloadedmetadata=()=>{text($('total'),fmt(a.duration));if(progress.audio_key===(config.audio_key||config.audio_url)&&progress.audio_position>0&&progress.audio_position<a.duration-2)a.currentTime=progress.audio_position};
-a.onplay=()=>{text($('play-icon'),'Ⅱ');$('play').setAttribute('aria-label','Пауза');lastAudio=a.currentTime;lastWall=performance.now();if(!audioStarted){audioStarted=true;void event('audio_started')}};
-a.onpause=()=>{text($('play-icon'),'▶');$('play').setAttribute('aria-label','Включить аудио');lastAudio=null;void flushAudio()};
+function duration(){return Number.isFinite(a.duration)&&a.duration>0?a.duration:0}
+function showPosition(position){
+ text($('current'),fmt(position));const percent=duration()?100*position/duration():0;
+ $('seek').value=String(percent);$('played').value=percent;
+ $('seek').setAttribute('aria-valuetext',fmt(position)+' из '+fmt(duration()||config?.audio_duration));
+}
+function seekTo(position){if(!duration())return;lastAudio=null;a.currentTime=Math.max(0,Math.min(duration(),position));showPosition(a.currentTime)}
+function playState(playing){$('play').setAttribute('aria-label',playing?'Пауза':'Включить аудио');text($('player-status'),playing?'Слушайте в своём темпе':'На паузе')}
+$('play').onclick=async()=>{
+ if(!a.getAttribute('src'))return;
+ if(!a.paused){a.pause();return}
+ $('audio-error').hidden=true;text($('player-status'),'Загружаем запись…');
+ try{if(a.error)a.load();if(a.ended)a.currentTime=0;await a.play()}
+ catch{$('audio-error').hidden=false;text($('player-status'),'Попробуйте ещё раз');$('play').setAttribute('aria-label','Включить аудио')}
+};
+$('back').onclick=()=>seekTo(a.currentTime-15);
+$('forward').onclick=()=>seekTo(a.currentTime+15);
+$('speed').onclick=()=>{const speeds=[1,1.25,1.5,.75];a.playbackRate=speeds[(speeds.indexOf(a.playbackRate)+1)%speeds.length];text($('speed'),a.playbackRate+'×');$('speed').setAttribute('aria-label','Скорость воспроизведения: '+a.playbackRate+'. Нажмите для изменения')};
+$('seek').oninput=()=>{if(!duration())return;scrubbing=true;lastAudio=null;const value=Number($('seek').value);$('played').value=value;text($('current'),fmt(duration()*value/100));$('seek').setAttribute('aria-valuetext',fmt(duration()*value/100)+' из '+fmt(duration()))};
+$('seek').onchange=()=>{const target=duration()*Number($('seek').value)/100;scrubbing=false;seekTo(target)};
+$('seek').onpointercancel=()=>{scrubbing=false;showPosition(a.currentTime)};
+a.onloadedmetadata=()=>{
+ if(!duration())return;
+ text($('total'),fmt(duration()));text($('duration'),fmt(duration()));
+ for(const id of ['back','forward','seek'])$(id).disabled=false;
+ if(progress.audio_key===(config.audio_key||config.audio_url)&&progress.audio_position>0&&progress.audio_position<duration()-2)a.currentTime=progress.audio_position;
+ showPosition(a.currentTime);
+};
+a.onplay=()=>{playState(true);lastAudio=a.currentTime;lastWall=performance.now();if(!audioStarted){audioStarted=true;void event('audio_started')}};
+a.onplaying=()=>{playState(true);$('audio-error').hidden=true};
+a.onwaiting=()=>{if(!a.paused)text($('player-status'),'Загружаем запись…')};
+a.onpause=()=>{playState(false);lastAudio=null;void flushAudio()};
 a.onseeking=()=>{lastAudio=null};
-a.onseeked=()=>{lastAudio=a.currentTime;lastWall=performance.now()};
-a.onended=()=>{text($('play-icon'),'▶');void flushAudio()};
-a.onerror=()=>{$('audio-error').hidden=false};
+a.onseeked=()=>{lastAudio=a.currentTime;lastWall=performance.now();if(!scrubbing)showPosition(a.currentTime)};
+a.onended=()=>{playState(false);text($('player-status'),'Можно перейти к практике');void flushAudio()};
+a.onerror=()=>{$('audio-error').hidden=false;text($('player-status'),'Запись не загрузилась');$('play').setAttribute('aria-label','Включить аудио')};
 a.ontimeupdate=()=>{
- const pos=a.currentTime,wall=performance.now();text($('current'),fmt(pos));$('seek').value=String(100*pos/(a.duration||config.audio_duration||1));
- if(!a.paused&&!a.seeking&&lastAudio!==null){const delta=pos-lastAudio,elapsed=(wall-lastWall)/1000;if(delta>0&&delta<=Math.max(1,elapsed*a.playbackRate+1)&&delta<10){heard=merge([...heard,[lastAudio,pos]]);audioDirty=true}}
+ const pos=a.currentTime,wall=performance.now();if(!scrubbing)showPosition(pos);
+ if(!a.paused&&!a.seeking&&!scrubbing&&lastAudio!==null){const delta=pos-lastAudio,elapsed=(wall-lastWall)/1000;if(delta>0&&delta<=Math.max(1,elapsed*a.playbackRate+1)&&delta<10){heard=merge([...heard,[lastAudio,pos]]);audioDirty=true}}
  lastAudio=pos;lastWall=wall;
 };
 async function flushAudio(){
