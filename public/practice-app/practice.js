@@ -1,12 +1,12 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const tg=window.Telegram?.WebApp;
-try{tg?.ready();tg?.expand();tg?.setHeaderColor('#121310');tg?.setBackgroundColor('#121310')}catch{}
+try{tg?.ready();tg?.expand();tg?.setHeaderColor('#151410');tg?.setBackgroundColor('#151410')}catch{}
 const parts=location.pathname.split('/').filter(Boolean);
 const api=parts[0]==='practice-one'?'/api/practice/one':`/api/practice/${encodeURIComponent(parts[1]||'')}/${encodeURIComponent(parts[2]||'')}`;
 const preview=new URLSearchParams(location.search).get('preview')||'';
 const session=crypto.randomUUID();
-let config,progress={},isPreview=false,selected='',pending=[],sending=false,audioDirty=false,audioFlight=false,heard=[],lastAudio=null,lastWall=0,audioStarted=false;
+let config,progress={},isPreview=false,pending=[],sending=false,audioDirty=false,audioFlight=false,heard=[],lastAudio=null,lastWall=0,audioStarted=false;
 const a=$('audio');
 const fmt=n=>`${Math.floor((n||0)/60)}:${String(Math.floor((n||0)%60)).padStart(2,'0')}`;
 async function request(path,body){
@@ -38,17 +38,11 @@ async function load(){
   let d;
   if(!tg?.initData&&!preview)d=await layoutPreview();
   else {try{d=await request('/open',{})}catch(e){if(e.status===404&&!preview)d=await layoutPreview();else throw e}}
-  config=d.config;progress=d.progress||{};isPreview=d.preview;selected=progress.situation||'';
+  config=d.config;progress=d.progress||{};isPreview=d.preview;
   text($('preview'),d.layoutPreview?'Предпросмотр · запись ещё не добавлена':'Предпросмотр · ответы не сохраняются в статистику');
   $('preview').hidden=!isPreview;render();$('content').hidden=false;
  }catch(e){text($('error-text'),e.message);$('error').hidden=false}
  finally{$('loading').hidden=true}
-}
-function choose(id,track=true){
- selected=id;const item=config.situations.find(x=>x.id===id);if(!item)return;
- for(const b of $('situations').children)b.setAttribute('aria-pressed',String(b.dataset.id===id));
- text($('chosen-context'),item.label);$('chosen-context').hidden=false;text($('thought'),item.thought);text($('reframe'),item.reframe);$('reflection').hidden=false;$('use-example').hidden=false;
- if(track)void event('situation_selected',{situation:id});
 }
 function render(){
  for(const id of ['title','subtitle','intro','week'])text($(id),config[id]);
@@ -60,43 +54,22 @@ function render(){
  for(const id of ['play','back','forward','speed','seek'])$(id).disabled=!src;
  if(src){a.src=src;text($('duration'),fmt(config.audio_duration));text($('total'),fmt(config.audio_duration))}
  else{a.removeAttribute('src');text($('duration'),'Запись готовится');text($('total'),'—:—');}
- $('situations').replaceChildren();
- for(const item of config.situations){const b=document.createElement('button');b.dataset.id=item.id;b.type='button';b.setAttribute('aria-pressed','false');text(b,item.label);b.onclick=()=>choose(item.id);$('situations').append(b)}
- if(selected)choose(selected,false);
  $('steps').replaceChildren();
- config.steps.forEach((step,i)=>{const box=document.createElement('article');box.className='step';const label=document.createElement('h3');text(label,step.title);const p=document.createElement('p');text(p,step.text.replace('Выберите знакомую ситуацию выше.','Вспомните выбранную рабочую ситуацию.'));const b=document.createElement('button');b.type='button';const done=(progress.steps||[]).includes(i);text(b,done?'Готово ✓':'Отметить шаг');b.setAttribute('aria-pressed',String(done));b.onclick=()=>{if(b.getAttribute('aria-pressed')==='true')return;b.setAttribute('aria-pressed','true');text(b,'Готово ✓');progress.steps=[...new Set([...(progress.steps||[]),i])];updateStep();void event('step_completed',{step:i});};box.append(label,p,b);$('steps').append(box)});
- $('step-dots').replaceChildren();config.steps.forEach((_,i)=>{const b=document.createElement('button');b.setAttribute('aria-label','Шаг '+(i+1));b.onclick=()=>{stepIndex=i;updateStep()};$('step-dots').append(b)});stepIndex=0;updateStep();
+ config.steps.forEach((step,i)=>{const box=document.createElement('article');box.className='step';const number=document.createElement('span');number.className='step-number';number.setAttribute('aria-hidden','true');text(number,String(i+1));const body=document.createElement('div');const title=document.createElement('h3');text(title,step.title);const p=document.createElement('p');text(p,step.text.replace('Выберите знакомую ситуацию выше.','Вспомните одну рабочую ситуацию.'));body.append(title,p);box.append(number,body);$('steps').append(box)});
  text($('privacy'),isPreview?'Предпросмотр: ответы не сохраняются.':'Ваш ответ доступен вам и команде школы. Не указывайте личные данные клиентов.');
  $('action').value=progress.action||'';
- if(progress.action)text($('save-status'),'Ваш шаг сохранён. Его можно уточнить.');
+ if(progress.action)text($('save-status'),'Ваша заметка сохранена.');
  for(const [id,href,label,ev] of [['pdf',config.pdf_play_url||config.pdf_url,'Скачать гайд в PDF','pdf_clicked'],['offer',config.offer_url,config.offer_label,'offer_clicked']]){const el=$(id);el.hidden=!href;if(href){el.href=href;el.target='_blank';el.rel='noopener noreferrer';text(el,label);el.onclick=()=>void event(ev)}}
 }
-let stepIndex=0;
-function updateStep(){
- const count=config.steps.length;
- [...$('steps').children].forEach((el,i)=>el.hidden=i!==stepIndex);
- [...$('step-dots').children].forEach((el,i)=>el.setAttribute('aria-current',i===stepIndex?'step':'false'));
- text($('step-count'),'Шаг '+(stepIndex+1)+' из '+count);
- text($('done-count'),'Отмечено '+(progress.steps||[]).length+' / '+count);
- $('step-prev').disabled=stepIndex===0;
- text($('step-next'),stepIndex===count-1?'Записать мой шаг':'Дальше');
-}
-function showPanel(name){
- for(const id of ['situation','guide','result']){$('panel-'+id).hidden=id!==name;$('tab-'+id).setAttribute('aria-pressed',String(id===name))}
- if(name==='guide')void event('guide_opened');
- try{tg?.HapticFeedback?.selectionChanged()}catch{}
-}
-for(const name of ['situation','guide','result'])$('tab-'+name).onclick=()=>showPanel(name);
-$('begin').onclick=()=>showPanel('guide');
-$('step-prev').onclick=()=>{stepIndex=Math.max(0,stepIndex-1);updateStep()};
-$('step-next').onclick=()=>{if(stepIndex<config.steps.length-1){stepIndex++;updateStep()}else showPanel('result')};
-$('use-example').onclick=()=>{const item=config.situations.find(x=>x.id===selected);if(item){$('action').value=item.action;$('action').focus();text($('save-status'),'Измените пример под свою ситуацию.')}};
+let guideSeen=false;
+const guideObserver=new IntersectionObserver(entries=>{if(!guideSeen&&config&&entries.some(e=>e.isIntersecting)){guideSeen=true;void event('guide_opened');guideObserver.disconnect()}},{threshold:.2});
+guideObserver.observe($('guide'));
 $('save').onclick=async()=>{
- const action=$('action').value.trim();if(!action){text($('save-status'),'Запишите одно действие, которое зависит от вас.');$('action').focus();return}
- if(isPreview){text($('save-status'),'Так будет выглядеть сохранённый шаг. В предпросмотре он не отправляется в CRM.');return}
+ const action=$('action').value.trim();if(!action){text($('save-status'),'Запишите то, что хотите напомнить себе.');$('action').focus();return}
+ if(isPreview){text($('save-status'),'Это предпросмотр. Заметка не сохраняется — в Telegram она будет доступна после возвращения.');return}
  $('save').disabled=true;text($('save-status'),'Сохраняем…');
  const id=crypto.randomUUID();
- try{const d=await request('/event',{id,event:'action_saved',action});progress=d.progress||progress;text($('save-status'),'Сохранено. Возвращайтесь к своему шагу в течение недели.');tg?.HapticFeedback?.notificationOccurred('success')}
+ try{const d=await request('/event',{id,event:'action_saved',action});progress=d.progress||progress;text($('save-status'),'Заметка сохранена. Она будет здесь, когда вы вернётесь.');tg?.HapticFeedback?.notificationOccurred('success')}
  catch(e){text($('save-status'),e.message+' Ваш текст остаётся здесь — нажмите «Сохранить» ещё раз.')}
  finally{$('save').disabled=false}
 };
