@@ -39,8 +39,8 @@ async function load(){
   if(!tg?.initData&&!preview)d=await layoutPreview();
   else {try{d=await request('/open',{})}catch(e){if(e.status===404&&!preview)d=await layoutPreview();else throw e}}
   config=d.config;progress=d.progress||{};isPreview=d.preview;
-  text($('preview'),d.layoutPreview?'Предпросмотр · запись ещё не добавлена':'Предпросмотр · ответы не сохраняются в статистику');
-  $('preview').hidden=!isPreview;render();$('content').hidden=false;
+  text($('preview'),d.layoutPreview?'Предпросмотр · аудио доступно в Telegram':'Предпросмотр · ответы не сохраняются в статистику');
+  $('preview').hidden=!isPreview;render();if(d.layoutPreview)text($('audio-missing'),'Чтобы слушать аудио, откройте практику из чата школы в Telegram.');$('content').hidden=false;
  }catch(e){text($('error-text'),e.message);$('error').hidden=false}
  finally{$('loading').hidden=true}
 }
