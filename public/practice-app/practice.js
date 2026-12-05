@@ -6,7 +6,7 @@ const parts=location.pathname.split('/').filter(Boolean);
 const api=parts[0]==='practice-one'?'/api/practice/one':`/api/practice/${encodeURIComponent(parts[1]||'')}/${encodeURIComponent(parts[2]||'')}`;
 const preview=new URLSearchParams(location.search).get('preview')||'';
 const session=crypto.randomUUID();
-let config,progress={},isPreview=false,pending=[],sending=false,audioDirty=false,audioFlight=false,heard=[],lastAudio=null,lastWall=0,audioStarted=false,scrubbing=false;
+let config,guideConfig=null,progress={},isPreview=false,pending=[],sending=false,audioDirty=false,audioFlight=false,heard=[],lastAudio=null,lastWall=0,audioStarted=false,scrubbing=false;
 const a=$('audio');
 const fmt=n=>`${Math.floor((n||0)/60)}:${String(Math.floor((n||0)%60)).padStart(2,'0')}`;
 async function request(path,body){
@@ -23,7 +23,7 @@ function event(name,detail={}){
 }
 async function flush(){
  if(sending||!pending.length)return;sending=true;
- try{while(pending.length){await request('/event',pending[0]);pending.shift()}text($('sync'),'Прогресс сохранён.')}
+ try{while(pending.length){await request('/event',pending[0]);pending.shift()}text($('sync'),'')}
  catch(e){text($('sync'),e.message+' Оставьте практику открытой: повторим сохранение.')}
  finally{sending=false}
 }
@@ -39,41 +39,59 @@ async function load(){
   if(!tg?.initData&&!preview)d=await layoutPreview();
   else {try{d=await request('/open',{})}catch(e){if(e.status===404&&!preview)d=await layoutPreview();else throw e}}
   config=d.config;progress=d.progress||{};isPreview=d.preview;
-  text($('preview'),d.layoutPreview?'Предпросмотр · аудио доступно в Telegram':'Предпросмотр · ответы не сохраняются в статистику');
+  if(parts[0]==='practice-one'||config.slug==='snizit-vazhnost'){
+   if(d.layoutPreview)guideConfig=config;
+   else{try{const guideResponse=await fetch('/practice-app/preview-content.json',{cache:'no-store'});if(guideResponse.ok)guideConfig=await guideResponse.json()}catch{}}
+  }
+  text($('preview'),d.layoutPreview?'Предпросмотр · аудио доступно в Telegram':'Предпросмотр практики');
   $('preview').hidden=!isPreview;render();if(d.layoutPreview)text($('audio-missing'),'Чтобы слушать аудио, откройте практику из чата школы в Telegram.');$('content').hidden=false;
  }catch(e){text($('error-text'),e.message);$('error').hidden=false}
  finally{$('loading').hidden=true}
 }
 function render(){
- for(const id of ['title','subtitle','intro','week'])text($(id),config[id]);
- document.title=config.title+' — Zeland School';
+ for(const id of ['title','subtitle','intro','week'])text($(id),guideConfig?.[id]??config[id]);
+ document.title=(guideConfig?.title||config.title)+' — Zeland School';
  const src=config.audio_play_url||config.audio_url;
  if(config.cover_play_url){$('cover').src=config.cover_play_url;$('cover').hidden=false;$('cover').onerror=()=>{$('cover').hidden=true}}
  else $('cover').hidden=true;
  $('player').hidden=false;$('audio-missing').hidden=!!src;
  for(const id of ['play','speed'])$(id).disabled=!src;
  for(const id of ['back','forward','seek'])$(id).disabled=true;
- if(src){a.src=src;text($('duration'),fmt(config.audio_duration));text($('total'),fmt(config.audio_duration))}
+ if(src){a.src=src;text($('duration'),config.audio_duration>0?fmt(config.audio_duration):'Аудио');text($('total'),config.audio_duration>0?fmt(config.audio_duration):'—:—')}
  else{a.removeAttribute('src');text($('duration'),'Скоро');text($('player-status'),'Запись готовится');text($('total'),'—:—');}
  $('steps').replaceChildren();
- config.steps.forEach((step,i)=>{const box=document.createElement('article');box.className='step';const number=document.createElement('span');number.className='step-number';number.setAttribute('aria-hidden','true');text(number,String(i+1));const body=document.createElement('div');const title=document.createElement('h3');text(title,step.title);body.append(title);for(const paragraph of step.text.replace('Выберите знакомую ситуацию выше.','Вспомните одну рабочую ситуацию.').split(/\n\s*\n/)){const p=document.createElement('p');text(p,paragraph);body.append(p)}box.append(number,body);$('steps').append(box)});
- text($('privacy'),isPreview?'Предпросмотр: ответы не сохраняются.':'Ваш ответ доступен вам и команде школы. Не указывайте личные данные клиентов.');
- $('action').value=progress.action||'';
- if(progress.action)text($('save-status'),'Ваша заметка сохранена.');
- for(const [id,href,label,ev] of [['pdf',config.pdf_play_url||config.pdf_url,'Скачать гайд в PDF','pdf_clicked'],['offer',config.offer_url,config.offer_label,'offer_clicked']]){const el=$(id);el.hidden=!href;if(href){el.href=href;el.target='_blank';el.rel='noopener noreferrer';text(el,label);el.onclick=()=>void event(ev)}}
+ (guideConfig?.steps||config.steps||[]).forEach((step,i)=>{const box=document.createElement('article');box.className='step';const number=document.createElement('span');number.className='step-number';number.setAttribute('aria-hidden','true');text(number,String(i+1));const body=document.createElement('div');const title=document.createElement('h3');text(title,step.title);body.append(title);for(const paragraph of step.text.replace('Выберите знакомую ситуацию выше.','Вспомните одну рабочую ситуацию.').split(/\n\s*\n/)){const p=document.createElement('p');text(p,paragraph);body.append(p)}box.append(number,body);$('steps').append(box);
+  if(guideConfig&&i===0)$('steps').append(importanceFigure());
+  if(guideConfig&&i===1)$('steps').append(controlMap());
+  if(guideConfig&&i===2)$('steps').append(intentionFigure());
+ });
+
+}
+function node(tag,className,value){const el=document.createElement(tag);el.className=className;if(value)text(el,value);return el}
+function illustration(src,alt){const img=node('img','practice-illustration');img.src=src;img.alt=alt;img.width=960;img.height=640;img.loading='lazy';img.decoding='async';return img}
+function importanceFigure(){
+ const figure=node('figure','method-figure');
+ figure.append(illustration('/practice-app/images/importance-thread.webp','Тугая нить вокруг камня переходит в свободную петлю — образ ослабления хватки.'));
+ const caption=node('figcaption','');caption.append(node('span','figure-eyebrow','СНИЗИТЬ ВАЖНОСТЬ'));
+ const row=node('div','shift-row');row.append(node('span','','«Только так. Иначе нельзя»'),node('span','shift-arrow','→'),node('span','shift-target','«Мне это важно. Я допускаю другой путь»'));caption.append(row);
+ caption.append(node('p','figure-note','Меньше требования к исходу. Больше пространства для действия.'));figure.append(caption);return figure;
+}
+function controlMap(){
+ const map=node('section','control-map');map.setAttribute('aria-label','Разделите ситуацию на две части');
+ const own=node('div','control-own');own.append(node('span','figure-eyebrow','МОЯ ЧАСТЬ'),node('h4','','То, что я могу сделать'));
+ const list=node('ul','');for(const line of ['Мои действия и решения','Подготовка и ясные условия','Мой следующий шаг'])list.append(node('li','',line));own.append(list,node('p','control-outcome','↓ Направить сюда внимание'));
+ const other=node('div','control-other');other.append(node('span','figure-eyebrow','ЗА ПРЕДЕЛАМИ МОЕГО КОНТРОЛЯ'),node('h4','','То, что нельзя решить за других'));
+ const list2=node('ul','');for(const line of ['Решение и реакция другого человека','Обстоятельства','Точный момент результата'])list2.append(node('li','',line));other.append(list2,node('p','control-outcome','↓ Допустить неопределённость'));
+ map.append(own,other);return map;
+}
+function intentionFigure(){
+ const figure=node('figure','method-figure path-figure');figure.append(illustration('/practice-app/images/intention-path.webp','Две изгибающиеся дорожки сходятся у одного горизонта — направление сохраняется, путь может меняться.'));
+ const caption=node('figcaption','');caption.append(node('span','figure-eyebrow','СОХРАНИТЬ НАМЕРЕНИЕ'),node('p','path-caption','Направление остаётся. Путь может быть другим.'));
+ const flow=node('div','intention-flow');for(const label of ['Моя цель','→','Мой следующий шаг','→','Место другому исходу'])flow.append(node('span',label==='→'?'flow-arrow':'',label));caption.append(flow);figure.append(caption);return figure;
 }
 let guideSeen=false;
 const guideObserver=new IntersectionObserver(entries=>{if(!guideSeen&&config&&entries.some(e=>e.isIntersecting)){guideSeen=true;void event('guide_opened');guideObserver.disconnect()}},{threshold:.2});
-guideObserver.observe($('guide'));
-$('save').onclick=async()=>{
- const action=$('action').value.trim();if(!action){text($('save-status'),'Запишите то, что хотите напомнить себе.');$('action').focus();return}
- if(isPreview){text($('save-status'),'Это предпросмотр. Заметка не сохраняется — в Telegram она будет доступна после возвращения.');return}
- $('save').disabled=true;text($('save-status'),'Сохраняем…');
- const id=crypto.randomUUID();
- try{const d=await request('/event',{id,event:'action_saved',action});progress=d.progress||progress;text($('save-status'),'Заметка сохранена. Она будет здесь, когда вы вернётесь.');tg?.HapticFeedback?.notificationOccurred('success')}
- catch(e){text($('save-status'),e.message+' Ваш текст остаётся здесь — нажмите «Сохранить» ещё раз.')}
- finally{$('save').disabled=false}
-};
+guideObserver.observe($('guide-title'));
 function duration(){return Number.isFinite(a.duration)&&a.duration>0?a.duration:0}
 function showPosition(position){
  text($('current'),fmt(position));const percent=duration()?100*position/duration():0;

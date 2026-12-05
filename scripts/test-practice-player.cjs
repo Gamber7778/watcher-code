@@ -3,10 +3,17 @@ const elements=new Map();
 function el(){return {textContent:'',value:0,hidden:false,disabled:false,children:[],attrs:{},append(...x){this.children.push(...x)},replaceChildren(){this.children=[]},setAttribute(k,v){this.attrs[k]=v},getAttribute(k){return this.attrs[k]||null},removeAttribute(k){delete this.attrs[k]},focus(){}}}
 const get=id=>{if(!elements.has(id))elements.set(id,el());return elements.get(id)};
 const audio=get('audio');Object.assign(audio,{duration:NaN,currentTime:0,paused:true,playbackRate:1,ended:false,async play(){this.paused=false;this.onplay()},pause(){this.paused=true;this.onpause()},load(){}});
-const content=JSON.parse(fs.readFileSync('practice-domain-move/watcher/public/practice-app/preview-content.json','utf8'));
+const path=require('node:path');const asset=name=>path.join(__dirname,'../public/practice-app',name);
+const content=JSON.parse(fs.readFileSync(asset('preview-content.json'),'utf8'));
+const html=fs.readFileSync(asset('index.html'),'utf8');
+assert.ok(!html.includes('<textarea'),'practice has no written-response field');
+assert.ok(!html.includes('id="save"'),'practice does not offer saving a note');
 const sandbox={document:{getElementById:get,createElement:el,addEventListener(){}},window:{addEventListener(){}},location:{pathname:'/practice-one',search:''},crypto:require('node:crypto').webcrypto,URLSearchParams,performance,IntersectionObserver:class{observe(){}disconnect(){}},setInterval(){},fetch:async()=>({ok:true,json:async()=>content})};
-vm.createContext(sandbox);vm.runInContext(fs.readFileSync('practice-domain-move/watcher/public/practice-app/practice.js','utf8'),sandbox);
+vm.createContext(sandbox);vm.runInContext(fs.readFileSync(asset('practice.js'),'utf8'),sandbox);
 (async()=>{await new Promise(r=>setImmediate(r));
+ assert.equal(get('steps').children.length,7,'four steps, two figures and one control map');
+ assert.equal(get('steps').children.filter(e=>e.className.includes('method-figure')).length,2);
+ assert.equal(get('steps').children.filter(e=>e.className.includes('control-map')).length,1);
  assert.equal(get('play').disabled,true,'missing source cannot play');
  get('forward').onclick();assert.equal(audio.currentTime,0,'no seek before metadata');
  audio.duration=100;audio.onloadedmetadata();assert.equal(get('seek').disabled,false);
@@ -19,5 +26,6 @@ vm.createContext(sandbox);vm.runInContext(fs.readFileSync('practice-domain-move/
  audio.setAttribute('src','test-audio');await get('play').onclick();assert.equal(get('play').attrs['aria-label'],'Пауза');
  audio.onended();assert.equal(get('play').attrs['aria-label'],'Включить аудио');
  audio.onerror();assert.equal(get('audio-error').hidden,false);
+ assert.ok(!fs.readFileSync(asset('practice.js'),'utf8').includes('action_saved'),'no personal answer is submitted');
  console.log('PASS: missing source, metadata, clamped seeking, drag preview, progress, speed, play/end and error state');
 })().catch(e=>{console.error(e);process.exitCode=1});
