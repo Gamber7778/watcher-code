@@ -68,26 +68,32 @@ function render(){
 
 }
 function node(tag,className,value){const el=document.createElement(tag);el.className=className;if(value)text(el,value);return el}
-function illustration(src,alt){const img=node('img','practice-illustration');img.src=src;img.alt=alt;img.width=960;img.height=640;img.loading='lazy';img.decoding='async';return img}
+function arrow(className){
+ const wrap=node('span','method-arrow '+className);wrap.setAttribute('aria-hidden','true');
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.5');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');
+ const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d','M5 12h14m-5-5 5 5-5 5');svg.append(path);wrap.append(svg);return wrap;
+}
+function outcome(label){const p=node('p','control-outcome');p.append(arrow('arrow-down'),node('span','',label));return p}
+function illustration(src,alt){const img=node('img','practice-illustration');const stem=src.replace('.webp','');img.srcset=stem+'-640.webp 640w, '+stem+'-960.webp 960w';img.sizes='(max-width: 520px) calc(100vw - 46px), 474px';img.src=stem+'-960.webp';img.alt=alt;img.width=960;img.height=640;img.loading='lazy';img.decoding='async';return img}
 function importanceFigure(){
  const figure=node('figure','method-figure');
  figure.append(illustration('/practice-app/images/importance-thread.webp','Тугая нить вокруг камня переходит в свободную петлю — образ ослабления хватки.'));
  const caption=node('figcaption','');caption.append(node('span','figure-eyebrow','СНИЗИТЬ ВАЖНОСТЬ'));
- const row=node('div','shift-row');row.append(node('span','','«Только так. Иначе нельзя»'),node('span','shift-arrow','→'),node('span','shift-target','«Мне это важно. Я допускаю другой путь»'));caption.append(row);
+ const row=node('div','shift-row');row.append(node('span','','«Только так. Иначе нельзя»'),arrow('shift-arrow'),node('span','shift-target','«Мне это важно. Я допускаю другой путь»'));caption.append(row);
  caption.append(node('p','figure-note','Меньше требования к исходу. Больше пространства для действия.'));figure.append(caption);return figure;
 }
 function controlMap(){
  const map=node('section','control-map');map.setAttribute('aria-label','Разделите ситуацию на две части');
  const own=node('div','control-own');own.append(node('span','figure-eyebrow','МОЯ ЧАСТЬ'),node('h4','','То, что я могу сделать'));
- const list=node('ul','');for(const line of ['Мои действия и решения','Подготовка и ясные условия','Мой следующий шаг'])list.append(node('li','',line));own.append(list,node('p','control-outcome','↓ Направить сюда внимание'));
+ const list=node('ul','');for(const line of ['Мои действия и решения','Подготовка и ясные условия','Мой следующий шаг'])list.append(node('li','',line));own.append(list,outcome('Направить сюда внимание'));
  const other=node('div','control-other');other.append(node('span','figure-eyebrow','ЗА ПРЕДЕЛАМИ МОЕГО КОНТРОЛЯ'),node('h4','','То, что нельзя решить за других'));
- const list2=node('ul','');for(const line of ['Решение и реакция другого человека','Обстоятельства','Точный момент результата'])list2.append(node('li','',line));other.append(list2,node('p','control-outcome','↓ Допустить неопределённость'));
+ const list2=node('ul','');for(const line of ['Решение и реакция другого человека','Обстоятельства','Точный момент результата'])list2.append(node('li','',line));other.append(list2,outcome('Допустить неопределённость'));
  map.append(own,other);return map;
 }
 function intentionFigure(){
  const figure=node('figure','method-figure path-figure');figure.append(illustration('/practice-app/images/intention-path.webp','Две изгибающиеся дорожки сходятся у одного горизонта — направление сохраняется, путь может меняться.'));
  const caption=node('figcaption','');caption.append(node('span','figure-eyebrow','СОХРАНИТЬ НАМЕРЕНИЕ'),node('p','path-caption','Направление остаётся. Путь может быть другим.'));
- const flow=node('div','intention-flow');for(const label of ['Моя цель','→','Мой следующий шаг','→','Место другому исходу'])flow.append(node('span',label==='→'?'flow-arrow':'',label));caption.append(flow);figure.append(caption);return figure;
+ const flow=node('div','intention-flow');for(const label of ['Моя цель','→','Мой следующий шаг','→','Место другому исходу'])flow.append(label==='→'?arrow('flow-arrow'):node('span','flow-label',label));caption.append(flow);figure.append(caption);return figure;
 }
 let guideSeen=false;
 const guideObserver=new IntersectionObserver(entries=>{if(!guideSeen&&config&&entries.some(e=>e.isIntersecting)){guideSeen=true;void event('guide_opened');guideObserver.disconnect()}},{threshold:.2});

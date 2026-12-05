@@ -8,7 +8,7 @@ const content=JSON.parse(fs.readFileSync(asset('preview-content.json'),'utf8'));
 const html=fs.readFileSync(asset('index.html'),'utf8');
 assert.ok(!html.includes('<textarea'),'practice has no written-response field');
 assert.ok(!html.includes('id="save"'),'practice does not offer saving a note');
-const sandbox={document:{getElementById:get,createElement:el,addEventListener(){}},window:{addEventListener(){}},location:{pathname:'/practice-one',search:''},crypto:require('node:crypto').webcrypto,URLSearchParams,performance,IntersectionObserver:class{observe(){}disconnect(){}},setInterval(){},fetch:async()=>({ok:true,json:async()=>content})};
+const sandbox={document:{getElementById:get,createElement:el,createElementNS:el,addEventListener(){}},window:{addEventListener(){}},location:{pathname:'/practice-one',search:''},crypto:require('node:crypto').webcrypto,URLSearchParams,performance,IntersectionObserver:class{observe(){}disconnect(){}},setInterval(){},fetch:async()=>({ok:true,json:async()=>content})};
 vm.createContext(sandbox);vm.runInContext(fs.readFileSync(asset('practice.js'),'utf8'),sandbox);
 (async()=>{await new Promise(r=>setImmediate(r));
  assert.equal(get('steps').children.length,7,'four steps, two figures and one control map');
