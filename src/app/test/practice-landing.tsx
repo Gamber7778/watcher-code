@@ -6,7 +6,7 @@ import { AudioLines, Check, FileText, Headphones, MessageCircle, Plus, Sparkles,
 import PracticeVideo from "./practice-video";
 import s from "./practice.module.css";
 
-const PRACTICE_BOT = "https://t.me/ZelandSchoolBot?start=c428151aa27df8a6";
+const PRACTICE_BOT = "https://t.me/ZelandSchoolBot";
 const TELEGRAM = "https://t.me/vadim_official_z";
 const situations = [
   {
