@@ -41,6 +41,13 @@ const faqs = [
   ["Как получить практику?", "Нажмите «Получить практику», затем «Открыть Telegram». В чате школы нажмите «Старт» и следуйте подсказкам. Покупать курс для получения бесплатной практики не нужно."],
 ];
 
+function countLanding(event: "view" | "offer") {
+  void fetch("/api/practice-landing-count", {
+    method: "POST", credentials: "omit", referrerPolicy: "no-referrer",
+    headers: {"Content-Type":"application/json"}, body: JSON.stringify({event}), keepalive: true
+  }).catch(() => {});
+}
+
 function track(event: string, placement: string) {
   const analytics = window as Window & { gtag?: (...args: unknown[]) => void };
   analytics.gtag?.("event", event, { content_name: "reduce_importance", placement });
@@ -73,6 +80,18 @@ function Mark() { return <span className={s.brandMark} aria-hidden="true"><span 
 function Waveform() { return <span className={s.waveform} aria-hidden="true">{[15,24,36,20,44,58,30,48,66,38,23,49,60,34,19,42,56,31,18,35,50,27,15,24,38,18,12,22].map((height,i) => <i key={i} style={{ height: `${height}%` }} />)}</span>; }
 
 export default function PracticeLanding() {
+  const counted = useRef(false);
+  useEffect(() => {
+    const visible = () => {
+      if (!counted.current && document.visibilityState === "visible") {
+        counted.current = true;
+        countLanding("view");
+      }
+    };
+    visible();
+    document.addEventListener("visibilitychange", visible);
+    return () => document.removeEventListener("visibilitychange", visible);
+  }, []);
   const [selected, setSelected] = useState<number | null>(null);
   const scenario = selected === null ? null : situations[selected];
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -95,6 +114,7 @@ export default function PracticeLanding() {
     dialog.showModal();
     previousOverflow.current = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    countLanding("offer");
     track("practice_offer_open", placement);
   }
   function closeOffer() {
