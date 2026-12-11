@@ -6,7 +6,7 @@ const audio=get('audio');Object.assign(audio,{duration:NaN,currentTime:0,paused:
 const path=require('node:path');const asset=name=>path.join(__dirname,'../public/practice-app',name);
 const content=JSON.parse(fs.readFileSync(asset('preview-content.json'),'utf8'));
 const html=fs.readFileSync(asset('index.html'),'utf8');
-assert.ok(!html.includes('<textarea'),'practice has no written-response field');
+assert.match(html, /<form id="topic-form" hidden>/,'feedback is optional and initially collapsed');
 assert.ok(!html.includes('id="save"'),'practice does not offer saving a note');
 const sandbox={document:{getElementById:get,createElement:el,createElementNS:el,addEventListener(){}},window:{addEventListener(){}},location:{pathname:'/practice-one',search:''},crypto:require('node:crypto').webcrypto,URLSearchParams,performance,IntersectionObserver:class{observe(){}disconnect(){}},setInterval(){},fetch:async()=>({ok:true,json:async()=>content})};
 vm.createContext(sandbox);vm.runInContext(fs.readFileSync(asset('practice.js'),'utf8'),sandbox);

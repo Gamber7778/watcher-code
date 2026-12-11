@@ -39,6 +39,7 @@ async function load(){
   if(!tg?.initData&&!preview)d=await layoutPreview();
   else {try{d=await request('/open',{})}catch(e){if(e.status===404&&!preview)d=await layoutPreview();else throw e}}
   config=d.config;progress=d.progress||{};isPreview=d.preview;
+   $('next-practice').hidden=parts[0]!=='practice-one';
   if(parts[0]==='practice-one'||config.slug==='snizit-vazhnost'){
    if(d.layoutPreview)guideConfig=config;
    else{try{const guideResponse=await fetch('/practice-app/preview-content.json',{cache:'no-store'});if(guideResponse.ok)guideConfig=await guideResponse.json()}catch{}}
@@ -152,3 +153,23 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){void flush
 $('retry').onclick=()=>void load();
 void load();
 
+
+$('topic-open').onclick=()=>{
+ const form=$('topic-form');form.hidden=!form.hidden;
+ $('topic-open').setAttribute('aria-expanded',String(!form.hidden));
+ if(!form.hidden)$('topic-text').focus();
+};
+$('topic-form').onsubmit=async e=>{
+ e.preventDefault();
+ if(isPreview){text($('topic-status'),'Чтобы отправить тему, откройте практику через бота школы в Telegram.');return}
+ const topic=$('topic-text').value.trim();
+ if(!topic){$('topic-text').focus();return}
+ $('topic-send').disabled=true;
+ try{
+  await request('/topic',{topic});
+  $('topic-form').hidden=true;$('topic-open').setAttribute('aria-expanded','false');
+  text($('topic-open'),'Изменить тему');text($('topic-status'),'Спасибо! Мы сохранили вашу тему для команды школы.');
+ }catch(error){text($('topic-status'),error.message)}finally{$('topic-send').disabled=false}
+};
+
+$('course-program').onclick=()=>{void event('offer_clicked')};

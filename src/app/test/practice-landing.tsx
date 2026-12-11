@@ -6,7 +6,7 @@ import { AudioLines, Check, FileText, Headphones, MessageCircle, Plus, Sparkles,
 import PracticeVideo from "./practice-video";
 import s from "./practice.module.css";
 
-const PRACTICE_BOT = "https://t.me/ZelandSchoolBot";
+import {PracticePrivacy, practiceStartLink} from "./practice-attribution";
 const TELEGRAM = "https://t.me/vadim_official_z";
 const situations = [
   {
@@ -52,13 +52,14 @@ function TelegramIcon({ className = "" }: { className?: string }) {
 }
 function PracticeLink({ placement, children = "Получить практику", className = s.primary }: { placement: string; children?: ReactNode; className?: string }) {
   const openOffer = useContext(OfferContext);
-  return <a href={PRACTICE_BOT} target="_blank" rel="noopener noreferrer" className={className} aria-haspopup="dialog" onClick={event => {
+  return <a href="/api/practice-start" onPointerDown={e=>{e.currentTarget.href=practiceStartLink()}} onFocus={e=>{e.currentTarget.href=practiceStartLink()}} target="_blank" rel="noopener noreferrer" className={className} aria-haspopup="dialog" onClick={event => {
+    event.currentTarget.href=practiceStartLink();
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) { track("practice_telegram_click", placement); return; }
     event.preventDefault(); openOffer(placement);
   }}>{className === s.primary && <span className={s.ctaTelegram}><TelegramIcon /></span>}<span>{children}</span></a>;
 }
 function SchoolBrand() {
-  return <a href="/" className={s.schoolBrand} aria-label="Zeland — школа трансерфинга, главная">
+  return <span className={s.schoolBrand}>
     <svg className={s.schoolSeal} viewBox="0 0 80 88" fill="none" aria-hidden="true">
       <path d="M40 3 74 16v29c0 18-14 31-34 40C20 76 6 63 6 45V16L40 3Z" stroke="currentColor" strokeWidth="1.5" />
       <path d="M40 9 68 20v25c0 14-11 26-28 34C23 71 12 59 12 45V20L40 9Z" stroke="currentColor" strokeWidth=".6" />
@@ -66,7 +67,7 @@ function SchoolBrand() {
       <path d="M20 59c7-1 13 0 20 4 7-4 13-5 20-4v7c-7-1-13 0-20 4-7-4-13-5-20-4v-7Zm20 4v7" stroke="currentColor" strokeWidth="1.2" />
     </svg>
     <span className={s.schoolSignature}><strong>ZELAND</strong><span>Школа трансерфинга</span></span>
-  </a>;
+  </span>;
 }
 function Mark() { return <span className={s.brandMark} aria-hidden="true"><span /></span>; }
 function Waveform() { return <span className={s.waveform} aria-hidden="true">{[15,24,36,20,44,58,30,48,66,38,23,49,60,34,19,42,56,31,18,35,50,27,15,24,38,18,12,22].map((height,i) => <i key={i} style={{ height: `${height}%` }} />)}</span>; }
@@ -171,7 +172,7 @@ export default function PracticeLanding() {
 
       <section className={s.finalSection}><div className={s.finalAura} aria-hidden="true" /><div className={s.finalRing} aria-hidden="true"><span /><span /><span /></div><div className={s.wrap}><p className={s.eyebrow}>Практика «Снизить важность»</p><h2>А что, если можно<br /><em>ослабить хватку?</em></h2><p>Начните с одной ситуации.<br />Посмотрите, что изменится в вашем отношении к ней.</p><PracticeLink placement="final">Получить практику</PracticeLink></div></section>
     </main>
-    <footer className={`${s.footer} ${s.wrap}`}><a href="/" className={s.brand}><Mark /><span>Код Смотрителя</span></a><p>Практические материалы<br />по идеям Трансерфинга реальности</p><div><a href="/course">О практикуме</a><a href={TELEGRAM} target="_blank" rel="noopener noreferrer">Связаться с командой</a></div></footer>
+    <footer className={`${s.footer} ${s.wrap}`}><span className={s.brand}><Mark /><span>Код Смотрителя</span></span><p>Практические материалы<br />по идеям Трансерфинга реальности</p><div><a href="/course">О практикуме</a><a href={TELEGRAM} target="_blank" rel="noopener noreferrer">Связаться с командой</a></div></footer>
     <dialog ref={dialogRef} className={s.offerDialog} aria-labelledby="offer-dialog-title" aria-describedby="offer-dialog-description" onClose={closeOffer} onClick={event => {
       if (event.target === event.currentTarget) {
         const rect = event.currentTarget.getBoundingClientRect();
@@ -192,7 +193,8 @@ export default function PracticeLanding() {
           <div><span className={s.stepIcon}><TelegramIcon /></span><p><strong>Откройте Telegram</strong><span>Откроется чат школы.</span></p></div>
           <div><span className={s.stepIcon}><Play size={15} fill="currentColor" /></span><p><strong>Нажмите «Старт»</strong><span>Следуйте подсказкам, чтобы получить аудио и гайд.</span></p></div>
         </div>
-        <a href={PRACTICE_BOT} target="_blank" rel="noopener noreferrer" className={s.dialogContinue} onClick={() => { continuedRef.current = true; track("practice_telegram_click", placementRef.current); dialogRef.current?.close(); }}><TelegramIcon /><span>Открыть Telegram</span></a>
+        <PracticePrivacy />
+        <a href="/api/practice-start" onPointerDown={e=>{e.currentTarget.href=practiceStartLink()}} onFocus={e=>{e.currentTarget.href=practiceStartLink()}} target="_blank" rel="noopener noreferrer" className={s.dialogContinue} onClick={e => { e.currentTarget.href=practiceStartLink(); continuedRef.current = true; track("practice_telegram_click", placementRef.current); dialogRef.current?.close(); }}><TelegramIcon /><span>Открыть Telegram</span></a>
       </div>
     </dialog>
 

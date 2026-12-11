@@ -6,8 +6,12 @@ const base=document.body.dataset.base||'/';
 let storeKey='zeland.journal.v1';
 const authApi='https://app.zeland.it.com/api/auth';
 let schoolUser=null,schoolSaved=[],authReady=Promise.resolve();
-async function accountRequest(path,options={}){const response=await fetch(authApi+path,{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(15000),...options,headers:{'Content-Type':'application/json',...options.headers}});const data=await response.json();if(!response.ok)throw new Error(data.error||'Не удалось выполнить запрос');return data;}
-function returnLink(path,reason){return 'https://app.zeland.it.com/'+path+'?returnTo='+encodeURIComponent(reason==='learning'?'https://app.zeland.it.com/course':location.href);}
+async function accountRequest(path){
+ if(!/^\/forum\/(topics|replies)\?/.test(path))throw new Error('Этот раздел открыт для чтения.');
+ const response=await fetch(authApi+path,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000)});
+ if(!response.ok)throw new Error('Не удалось загрузить обсуждения.');
+ return response.json();
+}
 const consentKey='zeland.journal.analytics';
 const $=(s,root=document)=>root.querySelector(s);
 const $$=(s,root=document)=>[...root.querySelectorAll(s)];
@@ -26,7 +30,7 @@ function persist(next){state=next;return true;}
 function update(changes){if(!schoolUser&&Object.keys(changes).length){openAuth('register','progress');return false;}const previous=state;if(!persist({...state,...changes}))return false;queueProgress(previous,state);refreshPersonalProgress();return true;}
 function toggleValue(key,value){const next=state[key].includes(value)?state[key].filter(x=>x!==value):[...state[key],value];return update({[key]:next});}
 let progressOwner=null,progressPending={},progressSyncing=false,progressAvailable=false;
-function progressStatus(message){for(const el of $$('[data-progress-storage]'))el.textContent=message||(!schoolUser?'Чтобы сохранять попытки и записи, войдите или создайте бесплатный аккаунт.':!progressAvailable?'Не удалось загрузить прогресс. Обновите страницу для повторной попытки.':Object.keys(progressPending).length?'Сохраняем изменения…':'Прогресс сохранён в аккаунте');}
+function progressStatus(message){for(const el of $$('[data-progress-storage]'))el.textContent=message||(!schoolUser?'Материалы доступны для самостоятельной практики.':!progressAvailable?'Не удалось загрузить прогресс. Обновите страницу для повторной попытки.':Object.keys(progressPending).length?'Сохраняем изменения…':'Прогресс сохранён в аккаунте');}
 function rememberPending(){}
 function queueProgress(previous,next){
  if(!schoolUser)return;
@@ -104,15 +108,10 @@ function authTab(tab){
  for(const b of $$('[data-auth-tab]')){const selected=b.dataset.authTab===tab;b.setAttribute('aria-selected',String(selected));b.tabIndex=selected?0:-1;}
  for(const panel of $$('[data-auth-panel]'))panel.hidden=panel.dataset.authPanel!==tab;
 }
-function openAuth(tab='register',reason=''){
- if(schoolUser){if(reason==='learning')location.href='https://app.zeland.it.com/course';else if(reason==='forum')openForumComposer();else location.href=base+'account/';return;}
- if(reason==='forum'&&!forumDraft())forumDraft({thread:'',resume:true});
- closeMenu();authTab(tab);
- for(const link of $$('a[href]',authDialog)){if(link.href.startsWith('https://app.zeland.it.com/login'))link.href=returnLink('login',reason);if(link.href.startsWith('https://app.zeland.it.com/register'))link.href=returnLink('register',reason);}
- const context=$('#auth-context');
- const messages={progress:'Создайте бесплатный аккаунт или войдите, чтобы сохранять заметки, попытки практик и маршруты. После входа вы вернётесь сюда.',forum:'Войдите, чтобы опубликовать тему или ответить. После входа вы вернётесь к обсуждению.',learning:'Войдите, чтобы перейти к доступным урокам.',save:'Войдите или создайте аккаунт. После входа вы вернётесь к материалу, и он появится в сохранённом.'};
- if(context)context.textContent=messages[reason]||'Один аккаунт для школы и учебного кабинета. После входа вы вернётесь на эту страницу.';
- authDialog.showModal();syncDialogScroll();$('.auth-tabs [aria-selected="true"]')?.focus();
+function openAuth(tab='login',reason=''){
+ closeMenu();
+ if(reason==='learning'){location.href='https://app.zeland.it.com/course';return;}
+ toast('Материалы школы доступны для чтения. Учебный аккаунт используется только для курса.');
 }
 for(const b of $$('[data-auth-open]'))b.addEventListener('click',async()=>{await authReady;openAuth(b.dataset.authOpen==='register'?'register':'login',b.dataset.authReason);});
 for(const b of $$('[data-auth-close]'))b.addEventListener('click',()=>authDialog.close());
@@ -222,36 +221,10 @@ $('[data-forum-collapse]')?.addEventListener('click',()=>{for(const thread of fo
 for(const b of $$('[data-forum-person]'))b.addEventListener('click',()=>{forumTag='all';forumSearch.value=b.dataset.forumPerson;filterForum();forumSearch.focus();forumSearch.scrollIntoView({block:'center'});});
 for(const b of $$('[data-note-template]'))b.addEventListener('click',()=>{const field=$('[data-note]');if(!field)return;const template=b.dataset.noteTemplate;if(!field.value.includes(template)){field.value=(field.value.trim()?field.value.trim()+'\n\n':'')+template;field.dispatchEvent(new Event('input',{bubbles:true}));}field.focus();toast('Вопросы добавлены. Заполните запись и нажмите «Сохранить наблюдение».');});
 
-// The session cookie belongs only to App Zeland. The school reads it through its authenticated API.
-async function refreshSchoolSession(){
- const {user}=await accountRequest('/session');schoolUser=user;schoolSaved=[];
- await loadAccountProgress(user);
- if(user){schoolSaved=(await accountRequest('/bookmarks')).saved;}
- for(const el of $$('[data-progress-guest]'))el.hidden=!!user;
- if($('#forum-mine'))void loadMyForumPosts();
-
- for(const link of $$('[data-course-register]')){link.href=user?'https://app.zeland.it.com/course':'https://app.zeland.it.com/register?next=course';link.textContent=user?'Продолжить обучение':'Зарегистрироваться и начать';}
- for(const link of $$('[data-course-enter]'))link.hidden=!!user;
- for(const b of $$('[data-auth-open]')){
-  if(b.dataset.authReason)continue;
-  const label=$('span',b);if(label)label.textContent=user?'Кабинет':'Вход';
-  else if(b.dataset.authOpen==='register')b.textContent=user?'Мой профиль':'Создать аккаунт';
- }
- const status=$('[data-account-status]');if(status)status.textContent=user?('Вы вошли как '+(user.name||user.login)):'Войдите, чтобы видеть свой профиль и сохранённые материалы.';
- for(const el of $$('[data-account-member]'))el.hidden=!user;
- for(const el of $$('[data-account-guest]'))el.hidden=!!user;
- const email=$('[data-email-status]');if(email&&user)email.textContent=user.emailVerified?'Email подтверждён':'Email пока не подтверждён';
- const verify=$('[data-verify-email]');if(verify&&user&&!user.emailVerified){const capabilities=await accountRequest('/capabilities');verify.hidden=!capabilities.emailVerification;}
- renderBookmarks();
- if(user){let pending;try{pending=sessionStorage.getItem('zeland.pending-save');}catch{}if(pending&&$$('[data-save]').some(b=>b.dataset.save===pending)){await saveMaterial(pending,true);sessionStorage.removeItem('zeland.pending-save');}}
-}
-authReady=refreshSchoolSession().catch(()=>{const status=$('[data-account-status]');if(status)status.textContent='Не удалось проверить вход. Обновите страницу или откройте учебный кабинет.';});
-authReady.then(()=>{progressStatus();resumeForumDraft();});
-window.addEventListener('pageshow',event=>{if(event.persisted)authReady=refreshSchoolSession().catch(()=>{});});
-window.addEventListener('focus',()=>{authReady=refreshSchoolSession().catch(()=>{});});
-for(const btn of $$('[data-school-logout]'))btn.addEventListener('click',async()=>{btn.disabled=true;try{await accountRequest('/logout',{method:'POST',body:'{}'});await refreshSchoolSession();toast('Вы вышли из аккаунта');}catch(error){toast(error.message);}finally{btn.disabled=false;}});
-for(const btn of $$('[data-verify-email]'))btn.addEventListener('click',async()=>{btn.disabled=true;try{await accountRequest('/email/verify-request',{method:'POST',body:JSON.stringify({returnTo:location.href})});toast('Письмо отправлено. Проверьте почту и папку «Спам».');}catch(error){toast(error.message);}finally{btn.disabled=false;}});
-
+for(const el of $$('[data-account-member],[data-account-guest],[data-auth-open]:not([data-auth-reason="learning"])'))el.hidden=true;
+const guestStatus=$('[data-account-status]');
+if(guestStatus)guestStatus.textContent='Материалы школы доступны для чтения без входа.';
+authReady.then(()=>{progressStatus();renderBookmarks();});
 // Statistics are optional and can be enabled in privacy settings; no automatic popup.
 document.addEventListener('click',e=>{const link=e.target.closest('a[href]');if(!link)return;try{const url=new URL(link.href);if(url.origin==='https://app.zeland.it.com'&&['/course','/register','/login'].includes(url.pathname))event(url.pathname==='/register'?'registration_start':url.pathname==='/login'?'login_start':'course_enter',{destination_path:url.pathname});}catch{}});
 

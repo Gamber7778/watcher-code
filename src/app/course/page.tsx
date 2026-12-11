@@ -1,5 +1,3 @@
-import chrome from "../../../public/school/chrome.json";
-import Script from "next/script";
 import HeroSection from "@/components/HeroSection";
 import CourseVideo from "@/components/CourseVideo";
 import Block3Architecture from "@/components/Block3_Architecture";
@@ -36,7 +34,7 @@ const questions = [
 export default function Home() {
   return <>
     <link rel="stylesheet" href="/assets/fonts.css" /><link rel="stylesheet" href="/school/assets/course-chrome.css" />
-    <div className="school-chrome" dangerouslySetInnerHTML={{__html:chrome.header}} />
+    <header className="py-5 text-center font-cormorant text-2xl">ZELAND · Школа трансерфинга</header>
     <nav className="course-local-nav" aria-label="Разделы программы"><a href="#video">Знакомство</a><a href="#architecture">Программа</a><a href="#how">Как проходит</a><a href="#pricing">Форматы и цены</a><a href="#faq">Вопросы</a></nav>
     <main id="main" className="course-platform-content">
       <HeroSection />
@@ -102,7 +100,6 @@ export default function Home() {
       </section>
 
     </main>
-    <div className="school-chrome" dangerouslySetInnerHTML={{__html:chrome.footer}} />
-    <Script type="module" src="/assets/client.mjs" strategy="afterInteractive" />
+
   </>;
 }

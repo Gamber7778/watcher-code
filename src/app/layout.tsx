@@ -57,7 +57,7 @@ export default function RootLayout({
             script.src='https://www.googletagmanager.com/gtag/js?id=G-TBKC4J9949';
             script.async=true;document.head.append(script);
             window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
+            window.gtag = window.gtag || function(){window.dataLayer.push(arguments);};
             gtag('js', new Date());
             gtag('config', 'G-TBKC4J9949');
             }

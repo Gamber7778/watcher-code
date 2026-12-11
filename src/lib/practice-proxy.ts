@@ -3,7 +3,7 @@ const ACTIONS = new Set(['open', 'event', 'audio']);
 const response = (detail: string, status: number) => Response.json({detail}, {status, headers: {'Cache-Control':'no-store'}});
 
 export function practiceTarget(path: string[]): string | null {
-  if (path.length === 2 && path[0] === 'one' && ACTIONS.has(path[1])) return '/miniapp/school/' + path[1];
+  if (path.length === 2 && path[0] === 'one' && (ACTIONS.has(path[1]) || path[1]==='topic')) return '/miniapp/school/' + path[1];
   if (path.length === 3 && /^[0-9]{1,20}$/.test(path[0]) && /^[a-z0-9][a-z0-9-]{0,63}$/.test(path[1]) && ACTIONS.has(path[2])) return '/miniapp/api/' + path.join('/');
   return null;
 }
@@ -40,7 +40,7 @@ export async function forwardPractice(request: Request, path: string[], fetcher:
   } catch (e) { return response('Некорректный запрос.', e instanceof Error && e.message === 'size' ? 413 : 400); }
   try {
     const upstream = await fetcher(ORIGIN + target, {
-      method:'POST', headers:{'Content-Type':'application/json','X-Practice-Proxy-Key':key},
+      method:'POST', headers:{'Content-Type':'application/json','X-Practice-Proxy-Key':key,'X-Practice-Player-UA':(request.headers.get('user-agent') || '').slice(0,400)},
       body, cache:'no-store', redirect:'error', signal:AbortSignal.timeout(20000),
     });
     if (upstream.status >= 500) return response('Не удалось открыть практику. Попробуйте ещё раз.',503);
