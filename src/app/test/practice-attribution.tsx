@@ -21,7 +21,6 @@ export function PracticePrivacy(){
   useEffect(()=>{
     const saved=document.cookie.split("; ").find(x=>x.startsWith("practice_meta_consent="))?.split("=")[1];
     if(saved==="yes" || saved==="no")setChoice(saved);
-    else setOpen(true);
   },[]);
   const change=(value:"yes"|"no")=>{
     document.cookie="practice_meta_consent="+value+"; Path=/; Max-Age=15552000; Secure; SameSite=Lax";
