@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
     campaign: params.get("campaign_id") || params.get("utm_campaign"),
     adset: params.get("adset_id") || params.get("utm_term"),
     ad: params.get("ad_id") || params.get("utm_content"),
-      source: params.get("utm_source") || (validClick ? "meta" : ""),
+    source: params.get("utm_source") || (validClick ? "meta" : ""),
     consent,
     fbc,
     fbp: /^fb\.\d+\.\d+\.\d+$/.test(cookie("_fbp")) ? cookie("_fbp") : "",
