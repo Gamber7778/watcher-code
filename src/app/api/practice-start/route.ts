@@ -18,9 +18,11 @@ export async function GET(request: NextRequest) {
     campaign: params.get("campaign_id") || params.get("utm_campaign"),
     adset: params.get("adset_id") || params.get("utm_term"),
     ad: params.get("ad_id") || params.get("utm_content"),
-    source: params.get("utm_source") || (consent && validClick ? "meta" : ""),
-    consent, fbc: consent ? fbc : "", fbp: consent && /^fb\.\d+\.\d+\.\d+$/.test(cookie("_fbp")) ? cookie("_fbp") : "",
-    ua: consent ? request.headers.get("user-agent") : ""
+      source: params.get("utm_source") || (validClick ? "meta" : ""),
+    consent,
+    fbc,
+    fbp: /^fb\.\d+\.\d+\.\d+$/.test(cookie("_fbp")) ? cookie("_fbp") : "",
+    ua: request.headers.get("user-agent") || ""
   };
   let target = bot;
   try {
