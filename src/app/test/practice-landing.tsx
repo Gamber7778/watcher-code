@@ -192,7 +192,7 @@ export default function PracticeLanding() {
 
       <section className={s.finalSection}><div className={s.finalAura} aria-hidden="true" /><div className={s.finalRing} aria-hidden="true"><span /><span /><span /></div><div className={s.wrap}><p className={s.eyebrow}>Практика «Снизить важность»</p><h2>А что, если можно<br /><em>ослабить хватку?</em></h2><p>Начните с одной ситуации.<br />Посмотрите, что изменится в вашем отношении к ней.</p><PracticeLink placement="final">Получить практику</PracticeLink></div></section>
     </main>
-    <footer className={`${s.footer} ${s.wrap}`}><span className={s.brand}><Mark /><span>Код Смотрителя</span></span><p>Практические материалы<br />по идеям Трансерфинга реальности</p><div><a href="/course">О практикуме</a><a href={TELEGRAM} target="_blank" rel="noopener noreferrer">Связаться с командой</a></div><details><summary>Настройки статистики</summary><PracticePrivacy /></details></footer>
+    <footer className={`${s.footer} ${s.wrap}`}><span className={s.brand}><Mark /><span>Код Смотрителя</span></span><p>Практические материалы<br />по идеям Трансерфинга реальности</p><div><a href="/course">О практикуме</a><a href={TELEGRAM} target="_blank" rel="noopener noreferrer">Связаться с командой</a></div><PracticePrivacy /></footer>
     <dialog ref={dialogRef} className={s.offerDialog} aria-labelledby="offer-dialog-title" aria-describedby="offer-dialog-description" onClose={closeOffer} onClick={event => {
       if (event.target === event.currentTarget) {
         const rect = event.currentTarget.getBoundingClientRect();

@@ -56,3 +56,8 @@
 @media(max-width:800px){.header{height:72px}.hero{padding-block:24px 28px;gap:18px}.hero h1{font-size:58px;margin:0 0 13px}.heroQuestion{font-size:31px;line-height:1.18;max-width:540px}.heroAction .ctaBundle{margin-bottom:12px}}
 @media(max-width:480px){.header{height:66px}.schoolSeal{width:33px;height:37px}.schoolSignature>strong{font-size:28px}.schoolSignature>span{font-size:9px}.hero{padding-block:20px 24px;gap:16px}.hero h1{font-size:clamp(38px,11.4vw,46px);line-height:1.03;margin:0 0 11px;letter-spacing:-.025em}.heroQuestion{font-size:clamp(23px,6.6vw,27px);line-height:1.16;max-width:none}.heroAction .ctaBundle{margin-bottom:10px;gap:8px}.heroAction .ctaBundle>span{min-height:30px;padding:5px 9px;font-size:12px}.heroAction .primary{min-height:60px;padding-block:11px}.heroVideo:before{inset:-12px}}
 @media(max-width:480px) and (max-height:700px){.header{height:60px}.hero{padding-top:16px;gap:14px}.hero h1{font-size:40px}.heroQuestion{font-size:24px}.heroAction .ctaBundle>span{min-height:29px}.heroAction .primary{min-height:58px}}
+
+.statSettings{background:none;border:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
+.footer .statChoice{position:fixed;left:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:25;max-width:min(370px,calc(100vw - 24px));padding:14px 16px;border:1px solid #695942;border-radius:12px;background:#1c1a17;color:#faf3e6;box-shadow:0 6px 24px #0005;text-align:left}
+.footer .statChoice p{margin:0 0 10px;font:400 14px/1.45 system-ui;color:inherit}
+.footer .statChoice div{display:flex;flex-direction:row;gap:8px}.statChoice button{flex:1;padding:8px;border:1px solid #87765f;border-radius:7px;background:#302a23;color:inherit;font:500 14px/1.4 system-ui;cursor:pointer}
