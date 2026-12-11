@@ -14,6 +14,10 @@ export async function GET(request: NextRequest) {
   const sameClick = !validClick || fbcCookie.endsWith("." + fbclid);
   const fbc = sameClick && /^fb\.\d+\.\d{10,13}\.[A-Za-z0-9_-]+$/.test(fbcCookie)
     ? fbcCookie : validClick ? `fb.1.${Date.now()}.${fbclid}` : "";
+  const existingFbp = cookie("_fbp");
+  const hasFbp = /^fb\.\d+\.\d+\.\d+$/.test(existingFbp);
+  // A fast click can reach the redirect before the pixel sets its browser cookie.
+  const fbp = hasFbp ? existingFbp : `fb.1.${Date.now()}.${crypto.getRandomValues(new Uint32Array(1))[0]}`;
   const attribution = {
     campaign: params.get("campaign_id") || params.get("utm_campaign"),
     adset: params.get("adset_id") || params.get("utm_term"),
@@ -21,7 +25,7 @@ export async function GET(request: NextRequest) {
     source: params.get("utm_source") || (validClick ? "meta" : ""),
     consent,
     fbc,
-    fbp: /^fb\.\d+\.\d+\.\d+$/.test(cookie("_fbp")) ? cookie("_fbp") : "",
+    fbp,
     ua: request.headers.get("user-agent") || ""
   };
   let target = bot;
@@ -36,5 +40,7 @@ export async function GET(request: NextRequest) {
       }
     }
   } catch { /* Let the visitor reach Telegram if attribution is unavailable. */ }
-  return new Response(null,{status:302, headers:{Location:target,"Cache-Control":"private, no-store","Referrer-Policy":"no-referrer"}});
+  const headers = new Headers({Location:target,"Cache-Control":"private, no-store","Referrer-Policy":"no-referrer"});
+  if (!hasFbp) headers.append("Set-Cookie", `_fbp=${fbp}; Path=/; Max-Age=7776000; Secure; SameSite=Lax`);
+  return new Response(null, {status:302, headers});
 }
