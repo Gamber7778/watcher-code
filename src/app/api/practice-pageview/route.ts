@@ -1,7 +1,12 @@
 import {NextRequest} from "next/server";
 export async function POST(req:NextRequest){
-if (req.headers.get("origin") !== req.nextUrl.origin)
-    return new Response(null,{status:403});
+  const origin = req.headers.get("origin");
+  const referer = req.headers.get("referer");
+  const sameOrigin = origin === null
+    ? req.headers.get("sec-fetch-site") === "same-origin" &&
+      referer !== null && URL.canParse(referer) && new URL(referer).origin === req.nextUrl.origin
+    : origin === req.nextUrl.origin;
+  if (!sameOrigin) return new Response(null,{status:403});
   const data=await req.json().catch(()=>null);
   if(!data || typeof data.eventId!=="string" || !/^[0-9a-f-]{36}$/i.test(data.eventId))return new Response(null,{status:400});
   const key=process.env.PRACTICE_PROXY_KEY;
