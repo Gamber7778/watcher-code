@@ -20,6 +20,11 @@ type VimeoWindow = Window & { Vimeo?: { Player: new (element: HTMLIFrameElement)
 const time = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
 export default function PracticeVideo() {
+  const videoFile = process.env.NEXT_PUBLIC_PRACTICE_PRESENTATION_MP4;
+  return videoFile ? <div className={s.player}><video controls playsInline preload="metadata" aria-label="Презентация от Вадима" src={videoFile} style={{width:"100%",display:"block"}} /></div> : <VimeoPresentation />;
+}
+
+function VimeoPresentation() {
   const frame = useRef<HTMLIFrameElement>(null);
   const container = useRef<HTMLDivElement>(null);
   const player = useRef<Player | null>(null);
@@ -54,7 +59,7 @@ export default function PracticeVideo() {
     instance.ready().then(async () => {
       const length = await instance.getDuration();
       if (active) {
-        if (length > 0) { setDuration(length); setReady(true); }
+        if (length > 0) { setDuration(length); setReady(true); setError(""); }
         else onError();
       }
     }).catch(onError);
@@ -68,6 +73,12 @@ export default function PracticeVideo() {
       document.removeEventListener("fullscreenchange", onFullscreen);
     };
   }, [sdk]);
+
+  useEffect(()=>{
+    if(ready || error)return;
+    const timeout=setTimeout(()=>setError("Не удалось открыть презентацию."),12000);
+    return ()=>clearTimeout(timeout);
+  },[ready,error]);
 
   const toggle = async () => {
     if (!ready || !player.current) return;
