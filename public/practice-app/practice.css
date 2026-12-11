@@ -53,3 +53,9 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}.brand
 
 .next-practice button{font:inherit;border:1px solid currentColor;border-radius:.65rem;background:transparent;color:inherit;padding:.75rem 1rem;cursor:pointer}
 .next-practice form{margin-top:1rem}.next-practice label{font-weight:600}.next-practice textarea{display:block;width:100%;box-sizing:border-box;font:inherit;padding:.8rem;margin:.75rem 0;border-radius:.5rem}.next-practice [hidden]{display:none}
+
+#next-practice{padding:20px;margin-block:24px;border:1px solid var(--line);border-radius:16px;background:#1c1a16}
+#topic-open,#topic-send{display:block;width:100%;padding:12px 16px;border:1px solid #806c48;border-radius:10px;background:#302a20;color:#f1ddba;font:inherit;font-weight:600;line-height:1.45}
+#topic-form{margin-top:18px}#topic-form label{font-weight:650}#topic-form p,#topic-status{font-size:.875rem;line-height:1.55;color:#c5bbab}
+#topic-form textarea{display:block;width:100%;margin:12px 0;padding:12px;color:inherit;background:#161511;border:1px solid #63563f;border-radius:9px;resize:vertical;font:inherit}
+#topic-send{background:#e5bd74;color:#261d10}#topic-status:empty{display:none}#course-program{margin:16px 0 0}

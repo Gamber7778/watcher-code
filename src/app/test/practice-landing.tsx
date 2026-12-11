@@ -172,7 +172,7 @@ export default function PracticeLanding() {
 
       <section className={s.finalSection}><div className={s.finalAura} aria-hidden="true" /><div className={s.finalRing} aria-hidden="true"><span /><span /><span /></div><div className={s.wrap}><p className={s.eyebrow}>Практика «Снизить важность»</p><h2>А что, если можно<br /><em>ослабить хватку?</em></h2><p>Начните с одной ситуации.<br />Посмотрите, что изменится в вашем отношении к ней.</p><PracticeLink placement="final">Получить практику</PracticeLink></div></section>
     </main>
-    <footer className={`${s.footer} ${s.wrap}`}><span className={s.brand}><Mark /><span>Код Смотрителя</span></span><p>Практические материалы<br />по идеям Трансерфинга реальности</p><div><a href="/course">О практикуме</a><a href={TELEGRAM} target="_blank" rel="noopener noreferrer">Связаться с командой</a></div></footer>
+    <footer className={`${s.footer} ${s.wrap}`}><span className={s.brand}><Mark /><span>Код Смотрителя</span></span><p>Практические материалы<br />по идеям Трансерфинга реальности</p><div><a href="/course">О практикуме</a><a href={TELEGRAM} target="_blank" rel="noopener noreferrer">Связаться с командой</a></div><details><summary>Настройки статистики</summary><PracticePrivacy /></details></footer>
     <dialog ref={dialogRef} className={s.offerDialog} aria-labelledby="offer-dialog-title" aria-describedby="offer-dialog-description" onClose={closeOffer} onClick={event => {
       if (event.target === event.currentTarget) {
         const rect = event.currentTarget.getBoundingClientRect();
@@ -193,7 +193,7 @@ export default function PracticeLanding() {
           <div><span className={s.stepIcon}><TelegramIcon /></span><p><strong>Откройте Telegram</strong><span>Откроется чат школы.</span></p></div>
           <div><span className={s.stepIcon}><Play size={15} fill="currentColor" /></span><p><strong>Нажмите «Старт»</strong><span>Следуйте подсказкам, чтобы получить аудио и гайд.</span></p></div>
         </div>
-        <PracticePrivacy />
+
         <a href="/api/practice-start" onPointerDown={e=>{e.currentTarget.href=practiceStartLink()}} onFocus={e=>{e.currentTarget.href=practiceStartLink()}} target="_blank" rel="noopener noreferrer" className={s.dialogContinue} onClick={e => { e.currentTarget.href=practiceStartLink(); continuedRef.current = true; track("practice_telegram_click", placementRef.current); dialogRef.current?.close(); }}><TelegramIcon /><span>Открыть Telegram</span></a>
       </div>
     </dialog>

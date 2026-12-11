@@ -154,10 +154,19 @@ $('retry').onclick=()=>void load();
 void load();
 
 
+const topicActivity = new Set();
+function recordTopicActivity(activity){
+ if(isPreview || topicActivity.has(activity))return;
+ topicActivity.add(activity);
+ request('/topic',{activity}).catch(()=>topicActivity.delete(activity));
+}
+$('topic-text').addEventListener('input',()=>{
+ if($('topic-text').value.trim())recordTopicActivity('typing');
+});
 $('topic-open').onclick=()=>{
  const form=$('topic-form');form.hidden=!form.hidden;
  $('topic-open').setAttribute('aria-expanded',String(!form.hidden));
- if(!form.hidden)$('topic-text').focus();
+ if(!form.hidden){recordTopicActivity('opened');$('topic-text').focus();}
 };
 $('topic-form').onsubmit=async e=>{
  e.preventDefault();
