@@ -31,7 +31,7 @@ export function PracticePrivacy(){
 if(document.currentScript)document.currentScript.dataset.ran='1';
 function start(){
 var startedAt=performance.now();
-!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
 var practiceViewId=crypto.randomUUID();
 function sendPracticePageView(attempt) {
   fetch('/api/practice-pageview', {
@@ -48,8 +48,8 @@ function sendPracticePageView(attempt) {
     if (response.status === 429 || response.status >= 500) throw new Error('HTTP ' + response.status);
     console.error('[Meta CAPI] PageView rejected', response.status, JSON.stringify(receipt));
   }).catch(function(error) {
-    if (attempt < 2) {
-      setTimeout(function() { sendPracticePageView(attempt + 1); }, 3000 * (attempt + 1));
+    if (attempt < 5) {
+      setTimeout(function() { sendPracticePageView(attempt + 1); }, [1500, 4000, 8000, 15000, 30000][attempt]);
     } else {
       console.error('[Meta CAPI] PageView delivery failed', practiceViewId, error.message);
     }
