@@ -6,7 +6,6 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
-  const consent = request.cookies.get("practice_meta_consent")?.value === "yes";
   const cookie = (key: string) => request.cookies.get(key)?.value || "";
   const fbclid = params.get("fbclid") || "";
   const fbcCookie = cookie("_fbc");
@@ -23,7 +22,6 @@ export async function GET(request: NextRequest) {
     adset: params.get("adset_id") || params.get("utm_term"),
     ad: params.get("ad_id") || params.get("utm_content"),
     source: params.get("utm_source") || (validClick ? "meta" : ""),
-    consent,
     fbc,
     fbp,
     ua: request.headers.get("user-agent") || ""
