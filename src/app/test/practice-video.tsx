@@ -1,5 +1,6 @@
 "use client";
 
+import {VideoReport,track} from "./practice-events";
 import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
 import { Maximize, Minimize, Pause, Play, Volume2, VolumeX } from "lucide-react";
@@ -10,6 +11,7 @@ type Player = {
   ready(): Promise<void>;
   play(): Promise<void>;
   pause(): Promise<void>;
+  getPlayed(): Promise<number[][]>;
   getDuration(): Promise<number>;
   setCurrentTime(time: number): Promise<number>;
   setMuted(muted: boolean): Promise<boolean>;
@@ -21,10 +23,27 @@ const time = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.flo
 
 export default function PracticeVideo() {
   const videoFile = process.env.NEXT_PUBLIC_PRACTICE_PRESENTATION_MP4;
-  return videoFile ? <div className={s.player}><video controls playsInline preload="metadata" aria-label="Презентация от Вадима" src={videoFile} style={{width:"100%",display:"block"}} /></div> : <VimeoPresentation />;
+  const [report]=useState(()=>new VideoReport("mp4"));
+  const played=useRef(false);
+  const sample=(el:HTMLVideoElement,force=false)=>{
+    const ranges=Array.from({length:el.played.length},(_,i)=>[el.played.start(i),el.played.end(i)]);
+    report.update(ranges,el.duration,el.ended,force);
+  };
+  useEffect(()=>{
+    const flush=()=>report.flush();
+    window.addEventListener("pagehide",flush);
+    return ()=>window.removeEventListener("pagehide",flush);
+  },[report]);
+  return videoFile ? <div className={s.player}><video
+    onTimeUpdate={e=>sample(e.currentTarget)}
+    onPause={e=>{sample(e.currentTarget,true);if(!e.currentTarget.ended)track("video_pause")}}
+    onPlay={()=>{if(played.current)track("video_resume");played.current=true}}
+    onSeeked={()=>track("video_seek")} onError={()=>track("video_error")}
+    onEnded={e=>sample(e.currentTarget,true)} controls playsInline preload="metadata" aria-label="Презентация от Вадима" src={videoFile} style={{width:"100%",display:"block"}} /></div> : <VimeoPresentation />;
 }
 
 function VimeoPresentation() {
+  const [report]=useState(()=>new VideoReport("vimeo"));
   const frame = useRef<HTMLIFrameElement>(null);
   const container = useRef<HTMLDivElement>(null);
   const player = useRef<Player | null>(null);
@@ -43,16 +62,44 @@ function VimeoPresentation() {
     let active = true;
     const instance = new Vimeo.Player(frame.current);
     player.current = instance;
-    const onPlay = () => { if (active) { setPlaying(true); setStarted(true); setError(""); } };
-    const onPause = () => { if (active) setPlaying(false); };
-    const onTime = (data: TimeEvent) => { if (active) { setSeconds(data.seconds); setDuration(data.duration); } };
+    let length=0,lastRead=-Infinity,hasPlayed=false;
+    const sample=(force=false,ended=false)=>{
+      if(!active||!hasPlayed||!length||(!force&&performance.now()-lastRead<900))return;
+      lastRead=performance.now();
+      void instance.getPlayed().then(ranges=>{
+        if(active)report.update(ranges,length,ended,force);
+      }).catch(()=>{});
+    };
+    const onPlay = () => {
+      if(!active)return;
+      if(hasPlayed)track("video_resume");
+      hasPlayed=true;setPlaying(true);setStarted(true);setError("");
+    };
+    const onPause = (e:TimeEvent) => {
+      if(!active)return;
+      if(e?.duration && e.seconds<e.duration-.3)track("video_pause");
+      sample(true);setPlaying(false);
+    };
+    const onEnded=()=>{if(active){sample(true,true);setPlaying(false)}};
+    const onSeek=()=>{if(active)track("video_seek")};
+    const onExit=()=>{report.flush();sample(true)};
+    const onHidden=()=>{if(document.hidden)onExit()};
+    const onTime = (data: TimeEvent) => {
+      if(active){
+        length=data.duration||length;
+        setSeconds(data.seconds);setDuration(length);sample();
+      }
+    };
+    instance.on("seeked",onSeek);
+    window.addEventListener("pagehide",onExit);
+    document.addEventListener("visibilitychange",onHidden);
     const onLoaded = () => {
       instance.getDuration().then(length => { if (active && length > 0) setDuration(length); }).catch(() => {});
     };
     const onError = () => { if (active) setError("Видео пока недоступно для просмотра. Вы можете начать с практики ниже."); };
     instance.on("play", onPlay);
     instance.on("pause", onPause);
-    instance.on("ended", onPause);
+    instance.on("ended", onEnded);
     instance.on("timeupdate", onTime);
     instance.on("loaded", onLoaded);
     instance.on("error", onError);
@@ -67,12 +114,15 @@ function VimeoPresentation() {
     document.addEventListener("fullscreenchange", onFullscreen);
     return () => {
       active = false;
+      instance.off("seeked",onSeek);
+      window.removeEventListener("pagehide",onExit);
+      document.removeEventListener("visibilitychange",onHidden);
       instance.off("play", onPlay); instance.off("pause", onPause);
-      instance.off("ended", onPause); instance.off("timeupdate", onTime); instance.off("error", onError);
+      instance.off("ended", onEnded); instance.off("timeupdate", onTime); instance.off("error", onError);
       instance.off("loaded", onLoaded);
       document.removeEventListener("fullscreenchange", onFullscreen);
     };
-  }, [sdk]);
+  }, [sdk,report]);
 
   useEffect(()=>{
     if(ready || error)return;
@@ -80,17 +130,20 @@ function VimeoPresentation() {
     return ()=>clearTimeout(timeout);
   },[ready,error]);
 
+  useEffect(()=>{if(error)track("video_error")},[error]);
+
   const toggle = async () => {
     if (!ready || !player.current) return;
     try { if (playing) await player.current.pause(); else await player.current.play(); }
     catch { setError("Видео пока недоступно для просмотра. Вы можете начать с практики ниже."); }
   };
   const toggleMute = async () => {
-    try { await player.current?.setMuted(!muted); setMuted(!muted); }
+    try { await player.current?.setMuted(!muted); setMuted(!muted);track("video_sound"); }
     catch { setError("Не удалось изменить звук. Проверьте громкость устройства."); }
   };
   const toggleFullscreen = async () => {
     try {
+      if (!fullscreen)track("video_fullscreen");
       if (document.fullscreenElement) await document.exitFullscreen();
       else if (container.current?.requestFullscreen) await container.current.requestFullscreen();
       else setFullscreen(!fullscreen);

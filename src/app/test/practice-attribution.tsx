@@ -1,5 +1,5 @@
 "use client";
-import Script from "next/script";
+import {useEffect,useRef} from "react";
 
 export function practiceStartLink() {
   const selected = new URLSearchParams();
@@ -14,7 +14,23 @@ export function practiceStartLink() {
 }
 
 export function PracticePrivacy(){
-  return <Script id="practice-meta-pixel" strategy="afterInteractive">{`
+  // Run on the initial HTML parse. React-created scripts on client navigation
+  // are inert, so mount a copy only when this specific element never ran.
+  const ref=useRef<HTMLScriptElement>(null);
+  useEffect(()=>{
+    const node=ref.current;
+    if(!node||node.dataset.ran)return;
+    node.dataset.ran="1";
+    const script=document.createElement("script");
+    script.textContent=node.textContent;
+    document.head.appendChild(script);
+    script.remove();
+  },[]);
+  return <script ref={ref} id="practice-meta-pixel" suppressHydrationWarning dangerouslySetInnerHTML={{__html:`
+(function(){
+if(document.currentScript)document.currentScript.dataset.ran='1';
+function start(){
+var startedAt=performance.now();
 !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
 var practiceViewId=crypto.randomUUID();
 function sendPracticePageView(attempt) {
@@ -26,7 +42,7 @@ function sendPracticePageView(attempt) {
   }).then(async function(response) {
     var receipt = await response.json().catch(function() { return {}; });
     if (response.ok && receipt.events_received === 1) {
-      if (receipt.test) console.info('[Meta CAPI] PageView accepted', JSON.stringify(receipt));
+      console.info('[Meta CAPI] PageView accepted',receipt.test?'TEST':'LIVE',Math.round(performance.now()-startedAt)+' ms');
       return;
     }
     if (response.status === 429 || response.status >= 500) throw new Error('HTTP ' + response.status);
@@ -41,5 +57,9 @@ function sendPracticePageView(attempt) {
 }
 sendPracticePageView(0);
 fbq('set','autoConfig',false,'1201534734301612');fbq('init','1201534734301612');fbq('trackSingle','1201534734301612','PageView',{},{eventID:practiceViewId});
-`}</Script>;
+}
+if(document.prerendering) document.addEventListener('prerenderingchange',start,{once:true});
+else start();
+})();
+`}}/>;
 }

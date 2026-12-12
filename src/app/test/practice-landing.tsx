@@ -6,6 +6,7 @@ import { AudioLines, Check, FileText, Headphones, MessageCircle, Plus, Sparkles,
 import PracticeVideo from "./practice-video";
 import s from "./practice.module.css";
 
+import {record,track,observeLanding} from "./practice-events";
 import {PracticePrivacy, practiceStartLink} from "./practice-attribution";
 const TELEGRAM = "https://t.me/vadim_official_z";
 const situations = [
@@ -41,17 +42,6 @@ const faqs = [
   ["Как получить практику?", "Нажмите «Получить практику», затем «Открыть Telegram». В чате школы нажмите «Старт» и следуйте подсказкам. Покупать курс для получения бесплатной практики не нужно."],
 ];
 
-function countLanding(event: "view" | "offer") {
-  void fetch("/api/practice-landing-count", {
-    method: "POST", credentials: "omit", referrerPolicy: "no-referrer",
-    headers: {"Content-Type":"application/json"}, body: JSON.stringify({event}), keepalive: true
-  }).catch(() => {});
-}
-
-function track(event: string, placement: string) {
-  const analytics = window as Window & { gtag?: (...args: unknown[]) => void };
-  analytics.gtag?.("event", event, { content_name: "reduce_importance", placement });
-}
 const OfferContext = createContext<(placement: string) => void>(() => {});
 
 function TelegramIcon({ className = "" }: { className?: string }) {
@@ -80,12 +70,13 @@ function Mark() { return <span className={s.brandMark} aria-hidden="true"><span 
 function Waveform() { return <span className={s.waveform} aria-hidden="true">{[15,24,36,20,44,58,30,48,66,38,23,49,60,34,19,42,56,31,18,35,50,27,15,24,38,18,12,22].map((height,i) => <i key={i} style={{ height: `${height}%` }} />)}</span>; }
 
 export default function PracticeLanding() {
+  useEffect(observeLanding,[]);
   const counted = useRef(false);
   useEffect(() => {
     const visible = () => {
       if (!counted.current && document.visibilityState === "visible") {
         counted.current = true;
-        countLanding("view");
+        record("view");
       }
     };
     visible();
@@ -114,7 +105,6 @@ export default function PracticeLanding() {
     dialog.showModal();
     previousOverflow.current = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    countLanding("offer");
     track("practice_offer_open", placement);
   }
   function closeOffer() {
@@ -122,7 +112,7 @@ export default function PracticeLanding() {
     if (!continuedRef.current) track("practice_offer_dismiss", placementRef.current);
   }
 
-  return <OfferContext.Provider value={openOffer}><div className={s.page}>
+  return <OfferContext.Provider value={openOffer}><div className={s.page}><PracticePrivacy />
     <a href="#content" className={s.skip}>К содержанию</a>
     <header className={`${s.header} ${s.wrap}`}>
       <SchoolBrand />
@@ -156,7 +146,7 @@ export default function PracticeLanding() {
       <section className={s.trySection} id="try" aria-labelledby="try-title"><div className={`${s.wrap} ${s.tryGrid}`}>
         <div className={s.tryIntro}><p className={s.eyebrow}>Попробуйте сменить взгляд</p><h2 id="try-title">Какую мысль<br /><em>пора отпустить?</em></h2><p>Выберите ту, которая вам знакома. Посмотрите, как можно ослабить её хватку и вернуться к делу.</p><span className={s.tryAside}><Sparkles size={17} strokeWidth={1.3} aria-hidden="true" />Одно касание — один небольшой шаг.</span></div>
         <div className={s.choiceCard}>
-          <div className={s.thoughtChoices} role="group" aria-label="Какая мысль вам знакома?">{situations.map((item,i) => <button key={item.label} type="button" aria-pressed={selected===i} aria-controls="practice-response" onClick={() => { setSelected(i); track("practice_preview_open", item.label); }}><span className={s.choiceMark} aria-hidden="true">{selected===i ? <Check size={17} /> : <span />}</span><span>{item.thought}</span></button>)}</div>
+          <div className={s.thoughtChoices} role="group" aria-label="Какая мысль вам знакома?">{situations.map((item,i) => <button key={item.label} type="button" aria-pressed={selected===i} aria-controls="practice-response" onClick={() => { setSelected(i); track("practice_preview_open", "choice_"+(i+1)); }}><span className={s.choiceMark} aria-hidden="true">{selected===i ? <Check size={17} /> : <span />}</span><span>{item.thought}</span></button>)}</div>
           <div id="practice-response" aria-live="polite" aria-atomic="true">
             {scenario ? <div className={s.practiceResponse}>
               <span className={s.responseLabel}>Попробуйте посмотреть так</span>
@@ -188,11 +178,11 @@ export default function PracticeLanding() {
 
       <section className={`${s.formatStrip} ${s.wrap}`} aria-label="Формат практики"><div><Headphones size={22} strokeWidth={1.3} /><p><strong>Слушайте и пробуйте</strong><span>Аудио ведёт вас по ходу практики</span></p></div><div><FileText size={22} strokeWidth={1.3} /><p><strong>Возвращайтесь к главному</strong><span>Гайд сохраняет примеры и вопросы</span></p></div><div><Sparkles size={22} strokeWidth={1.3} /><p><strong>Начните со своей жизни</strong><span>Достаточно одной знакомой ситуации</span></p></div></section>
 
-      <section className={`${s.faqSection} ${s.wrap}`} aria-labelledby="faq-title"><div><p className={s.eyebrow}>Перед началом</p><h2 id="faq-title">Несколько<br /><em>простых ответов.</em></h2></div><div className={s.faqList}>{faqs.map(([question,answer]) => <details key={question}><summary>{question}<Plus size={18} aria-hidden="true" /></summary><p>{answer}</p></details>)}</div></section>
+      <section className={`${s.faqSection} ${s.wrap}`} aria-labelledby="faq-title"><div><p className={s.eyebrow}>Перед началом</p><h2 id="faq-title">Несколько<br /><em>простых ответов.</em></h2></div><div className={s.faqList}>{faqs.map(([question,answer]) => <details key={question} onToggle={e=>{if(e.currentTarget.open)track("practice_faq_open")}}><summary>{question}<Plus size={18} aria-hidden="true" /></summary><p>{answer}</p></details>)}</div></section>
 
       <section className={s.finalSection}><div className={s.finalAura} aria-hidden="true" /><div className={s.finalRing} aria-hidden="true"><span /><span /><span /></div><div className={s.wrap}><p className={s.eyebrow}>Практика «Снизить важность»</p><h2>А что, если можно<br /><em>ослабить хватку?</em></h2><p>Начните с одной ситуации.<br />Посмотрите, что изменится в вашем отношении к ней.</p><PracticeLink placement="final">Получить практику</PracticeLink></div></section>
     </main>
-    <footer className={`${s.footer} ${s.wrap}`}><span className={s.brand}><Mark /><span>Код Смотрителя</span></span><p>Практические материалы<br />по идеям Трансерфинга реальности</p><div><a href="/course">О практикуме</a><a href={TELEGRAM} target="_blank" rel="noopener noreferrer">Связаться с командой</a></div><PracticePrivacy /></footer>
+    <footer className={`${s.footer} ${s.wrap}`}><span className={s.brand}><Mark /><span>Код Смотрителя</span></span><p>Практические материалы<br />по идеям Трансерфинга реальности</p><div><a href="/course" onClick={()=>track("practice_course_click")}>О практикуме</a><a onClick={()=>track("practice_contact_click")} href={TELEGRAM} target="_blank" rel="noopener noreferrer">Связаться с командой</a></div></footer>
     <dialog ref={dialogRef} className={s.offerDialog} aria-labelledby="offer-dialog-title" aria-describedby="offer-dialog-description" onClose={closeOffer} onClick={event => {
       if (event.target === event.currentTarget) {
         const rect = event.currentTarget.getBoundingClientRect();

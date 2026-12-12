@@ -60,6 +60,7 @@ export default function RootLayout({
             window.gtag = window.gtag || function(){window.dataLayer.push(arguments);};
             gtag('js', new Date());
             gtag('config', 'G-TBKC4J9949');
+            (window.practiceGaQueue||[]).splice(0).forEach(function(args){window.gtag.apply(window,args)});
             }
           `}
         </Script>
